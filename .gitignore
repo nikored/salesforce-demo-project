@@ -40,4 +40,6 @@ sfca_results.json
 
 # Local environment variables
 .env
+
+#npm modules
 node_modules/
