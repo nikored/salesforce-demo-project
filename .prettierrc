@@ -1,6 +1,6 @@
 {
     "trailingComma": "es5",
-    "plugins": ["prettier-plugin-apex"],
+    "plugins": ["prettier-plugin-apex", "@prettier/plugin-xml"],
     "overrides": [
         {
             "files": "**/@(aura|lwc)/**/js/{!(*.test|*.spec).js,!(lwc|aura).js}",
