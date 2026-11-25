@@ -5,3 +5,4 @@ coverage/
 .localdevserver/
 _AgentDocs/
 package-lock.json
+README.md
