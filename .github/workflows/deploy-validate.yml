@@ -1,0 +1,126 @@
+name: Validate Deploy
+
+on:
+  workflow_call:
+    inputs:
+      has_metadata:
+        description: Whether force-app contains any metadata
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  SGD_VERSION: latest
+
+jobs:
+  validate:
+    name: Validate delta deploy against org
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache Salesforce CLI plugins
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.local/share/sf/plugins
+          key: ${{ runner.os }}-sf-delta-${{ env.SGD_VERSION }}-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-sf-delta-
+
+      - name: Install Salesforce CLI and sfdx-git-delta
+        run: |
+          npm install -g @salesforce/cli
+          # sfdx-git-delta is unsigned; pipe the trust confirmation (no --no-prompt flag exists)
+          echo y | sf plugins install "sfdx-git-delta@${SGD_VERSION}"
+
+      # JWT auth against a Developer/sandbox org; for production set SF_INSTANCE_URL to https://login.salesforce.com
+      - name: Authenticate to Salesforce via JWT
+        env:
+          SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
+          SF_USERNAME: ${{ secrets.SF_USERNAME }}
+          SF_INSTANCE_URL: ${{ secrets.SF_INSTANCE_URL }}
+          SF_JWT_KEY: ${{ secrets.SF_JWT_KEY }}
+        run: |
+          printf '%s\n' "$SF_JWT_KEY" > server.key
+          chmod 600 server.key
+          sf org login jwt \
+            --client-id "$SF_CLIENT_ID" \
+            --jwt-key-file server.key \
+            --username "$SF_USERNAME" \
+            --instance-url "$SF_INSTANCE_URL" \
+            --alias target-org \
+            --set-default
+
+      - name: Generate delta package for the pull request
+        id: delta
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p ./delta
+          echo "Generating delta: $BASE_SHA -> $HEAD_SHA"
+          if sf sgd:source:delta \
+            --from "$BASE_SHA" \
+            --to "$HEAD_SHA" \
+            --source-dir force-app \
+            --output-dir ./delta \
+            --generate-delta; then
+            echo "sgd_ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Delta generation failed; will fall back to full validation."
+            echo "sgd_ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate deploy against org
+        env:
+          SGD_OK: ${{ steps.delta.outputs.sgd_ok }}
+        run: |
+          PACKAGE_XML="./delta/package/package.xml"
+          DESTRUCTIVE_XML="./delta/destructiveChanges/destructiveChanges.xml"
+          HAS_TYPES=false
+          HAS_DESTRUCTIVE=false
+          grep -q '<types>' "$PACKAGE_XML" 2>/dev/null && HAS_TYPES=true
+          [ -f "$DESTRUCTIVE_XML" ] && grep -q '<types>' "$DESTRUCTIVE_XML" && HAS_DESTRUCTIVE=true
+
+          if [ "$HAS_TYPES" = true ]; then
+            VALIDATE_ARGS=(--manifest "$PACKAGE_XML" --target-org target-org --test-level RunLocalTests --wait 15)
+            if [ "$HAS_DESTRUCTIVE" = true ]; then
+              VALIDATE_ARGS+=(--post-destructive-changes "$DESTRUCTIVE_XML")
+            fi
+            sf project deploy validate "${VALIDATE_ARGS[@]}"
+          elif [ "$HAS_DESTRUCTIVE" = true ]; then
+            # Delete-only delta: sgd ships a minimal package.xml for this case
+            sf project deploy validate \
+              --manifest ./delta/destructiveChanges/package.xml \
+              --pre-destructive-changes "$DESTRUCTIVE_XML" \
+              --target-org target-org \
+              --test-level RunLocalTests \
+              --wait 15 \
+              --ignore-warnings
+          elif [ "$SGD_OK" = true ]; then
+            echo "No deployable metadata changes in this pull request; skipping org validation."
+          elif [ "${{ inputs.has_metadata }}" = true ]; then
+            echo "Falling back to full validation of force-app."
+            sf project deploy validate \
+              --source-dir force-app \
+              --target-org target-org \
+              --test-level RunLocalTests \
+              --wait 15
+          else
+            echo "force-app has no metadata yet; skipping org validation."
+          fi
+
+      - name: Clean up credentials and delta artifacts
+        if: always()
+        run: |
+          rm -f server.key
+          rm -rf ./delta
+          sf org logout --target-org target-org --no-prompt || true

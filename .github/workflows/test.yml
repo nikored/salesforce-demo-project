@@ -1,0 +1,44 @@
+name: Test
+
+on:
+  workflow_call:
+    inputs:
+      has_tests:
+        description: Whether LWC Jest tests exist in force-app
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: LWC Jest unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      # Gated: skipped until LWC Jest tests exist in force-app.
+      - name: LWC Jest unit tests with coverage
+        if: inputs.has_tests == 'true'
+        run: npm run test:unit -- --coverage
+
+      - name: Upload test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-artifacts
+          path: |
+            coverage/
+          if-no-files-found: ignore

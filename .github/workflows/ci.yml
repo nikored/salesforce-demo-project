@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  # Code Analyzer posts a review on the pull request.
+  pull-requests: write
+
+# Cancel superseded runs when new commits are pushed to the same PR.
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  setup:
+    name: Install dependencies
+    uses: ./.github/workflows/installDependencies.yml
+
+  lint:
+    name: Lint
+    needs: setup
+    uses: ./.github/workflows/lint.yml
+    with:
+      has_js: ${{ needs.setup.outputs.has_js }}
+      has_metadata: ${{ needs.setup.outputs.has_metadata }}
+    secrets: inherit
+
+  test:
+    name: Test
+    needs: setup
+    uses: ./.github/workflows/test.yml
+    with:
+      has_tests: ${{ needs.setup.outputs.has_tests }}
+
+  deploy:
+    name: Validate deploy
+    needs: [setup, lint, test]
+    uses: ./.github/workflows/deploy-validate.yml
+    with:
+      has_metadata: ${{ needs.setup.outputs.has_metadata }}
+    secrets: inherit

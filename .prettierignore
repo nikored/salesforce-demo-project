@@ -1,0 +1,8 @@
+node_modules/
+coverage/
+.sf/
+.sfdx/
+.localdevserver/
+_AgentDocs/
+package-lock.json
+README.md

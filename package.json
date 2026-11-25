@@ -1,0 +1,30 @@
+{
+  "name": "skybridge",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SkyBridge — Salesforce DX project",
+  "scripts": {
+    "lint": "eslint \"force-app/**/{aura,lwc}/**/*.js\"",
+    "prettier": "prettier --write \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
+    "prettier:verify": "prettier --check \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
+    "test": "npm run test:unit",
+    "test:unit": "sfdx-lwc-jest",
+    "test:unit:watch": "sfdx-lwc-jest --watch",
+    "test:unit:coverage": "sfdx-lwc-jest --coverage"
+  },
+  "devDependencies": {
+    "@lwc/eslint-plugin-lwc": "^3.5.0",
+    "@prettier/plugin-xml": "^3.4.2",
+    "@salesforce/eslint-config-lwc": "^4.1.2",
+    "@salesforce/eslint-plugin-lightning": "^2.0.0",
+    "@salesforce/sfdx-lwc-jest": "^7.9.0",
+    "eslint": "^9.0.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jest": "^29.0.0",
+    "prettier": "^3.10.0",
+    "prettier-plugin-apex": "^2.4.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
