@@ -1,0 +1,129 @@
+name: Salesforce Delta Deploy on Merge
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'force-app/**'
+  workflow_dispatch:
+    inputs:
+      from_ref:
+        description: Git ref to diff from (defaults to the previous main commit)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# Serialize deploys so concurrent merges never race against the org.
+concurrency:
+  group: deploy-to-org
+  cancel-in-progress: false
+
+env:
+  SGD_VERSION: latest
+
+jobs:
+  deploy-delta:
+    name: Deploy force-app delta
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Approval rules are configured under Settings > Environments > production.
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache npm and Salesforce CLI plugins
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.local/share/sf/plugins
+          key: ${{ runner.os }}-sf-delta-${{ env.SGD_VERSION }}-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-sf-delta-
+
+      - name: Install Salesforce CLI and sfdx-git-delta
+        run: |
+          npm install -g @salesforce/cli
+          # sfdx-git-delta is unsigned; pipe the trust confirmation (no --no-prompt flag exists)
+          echo y | sf plugins install "sfdx-git-delta@${SGD_VERSION}"
+
+      - name: Generate delta package for force-app
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          INPUT_FROM_REF: ${{ inputs.from_ref }}
+          TO_SHA: ${{ github.sha }}
+        run: |
+          if [ -n "$INPUT_FROM_REF" ]; then
+            FROM_COMMIT="$INPUT_FROM_REF"
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE_SHA" 2>/dev/null; then
+            FROM_COMMIT="$BEFORE_SHA"
+          else
+            FROM_COMMIT="HEAD~1"
+          fi
+          echo "Generating delta: $FROM_COMMIT -> $TO_SHA"
+          # sgd v6 requires the output directory to exist
+          mkdir -p ./delta
+          sf sgd:source:delta \
+            --from "$FROM_COMMIT" \
+            --to "$TO_SHA" \
+            --source-dir force-app \
+            --output-dir ./delta \
+            --generate-delta
+
+      # JWT auth against a Developer/sandbox org; for production set SF_INSTANCE_URL to https://login.salesforce.com
+      - name: Authenticate to Salesforce via JWT
+        env:
+          SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
+          SF_USERNAME: ${{ secrets.SF_USERNAME }}
+          SF_INSTANCE_URL: ${{ secrets.SF_INSTANCE_URL }}
+          SF_JWT_KEY: ${{ secrets.SF_JWT_KEY }}
+        run: |
+          printf '%s\n' "$SF_JWT_KEY" > server.key
+          chmod 600 server.key
+          sf org login jwt \
+            --client-id "$SF_CLIENT_ID" \
+            --jwt-key-file server.key \
+            --username "$SF_USERNAME" \
+            --instance-url "$SF_INSTANCE_URL" \
+            --alias target-org \
+            --set-default
+
+      - name: Deploy delta to Salesforce
+        run: |
+          PACKAGE_XML="./delta/package/package.xml"
+          DESTRUCTIVE_XML="./delta/destructiveChanges/destructiveChanges.xml"
+          HAS_TYPES=false
+          HAS_DESTRUCTIVE=false
+          grep -q '<types>' "$PACKAGE_XML" && HAS_TYPES=true
+          [ -f "$DESTRUCTIVE_XML" ] && grep -q '<types>' "$DESTRUCTIVE_XML" && HAS_DESTRUCTIVE=true
+
+          if [ "$HAS_TYPES" = true ]; then
+            DEPLOY_ARGS=(--manifest "$PACKAGE_XML" --target-org target-org --test-level RunLocalTests --wait 15)
+            if [ "$HAS_DESTRUCTIVE" = true ]; then
+              DEPLOY_ARGS+=(--post-destructive-changes "$DESTRUCTIVE_XML")
+            fi
+            sf project deploy start "${DEPLOY_ARGS[@]}"
+          elif [ "$HAS_DESTRUCTIVE" = true ]; then
+            # Delete-only delta: sgd ships a minimal package.xml for this case
+            sf project deploy start \
+              --manifest ./delta/destructiveChanges/package.xml \
+              --pre-destructive-changes "$DESTRUCTIVE_XML" \
+              --target-org target-org \
+              --test-level RunLocalTests \
+              --wait 15 \
+              --ignore-warnings
+          else
+            echo "No deployable metadata changes found in force-app delta."
+          fi
+
+      - name: Clean up credentials and delta artifacts
+        if: always()
+        run: |
+          rm -f server.key
+          rm -rf ./delta
+          sf org logout --target-org target-org --no-prompt || true
