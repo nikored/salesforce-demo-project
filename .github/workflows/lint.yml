@@ -1,0 +1,106 @@
+name: Lint
+
+on:
+  workflow_call:
+    inputs:
+      has_js:
+        description: Whether force-app contains LWC/Aura JavaScript sources
+        type: string
+        required: true
+      has_metadata:
+        description: Whether force-app contains any metadata
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  # Code Analyzer posts a review on the pull request.
+  pull-requests: write
+
+env:
+  SGD_VERSION: latest
+
+jobs:
+  lint:
+    name: Prettier, ESLint, Code Analyzer
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Prettier check
+        run: npm run prettier:verify
+
+      # Gated: skipped until LWC/Aura JavaScript exists in force-app.
+      - name: ESLint
+        if: inputs.has_js == 'true'
+        run: npm run lint
+
+      - name: Cache Salesforce CLI plugins
+        if: inputs.has_metadata == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.local/share/sf/plugins
+          key: ${{ runner.os }}-sf-delta-${{ env.SGD_VERSION }}-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-sf-delta-
+
+      - name: Install Salesforce CLI and Code Analyzer
+        if: inputs.has_metadata == 'true'
+        run: |
+          npm install -g @salesforce/cli
+          echo y | sf plugins install code-analyzer@latest
+
+      # Java is required by the PMD engine bundled with Code Analyzer.
+      - name: Set up Java
+        if: inputs.has_metadata == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "17"
+
+      - name: Run Salesforce Code Analyzer
+        if: inputs.has_metadata == 'true'
+        id: code-analyzer
+        uses: forcedotcom/run-code-analyzer@v2
+        with:
+          run-arguments: --workspace force-app --view detail --output-file sfca_results.json
+          results-artifact-name: salesforce-code-analyzer-results
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Fail on critical or high severity violations
+        if: >-
+          inputs.has_metadata == 'true' &&
+          (steps.code-analyzer.outputs.num-sev1-violations > 0 ||
+          steps.code-analyzer.outputs.num-sev2-violations > 0)
+        run: |
+          echo "::error::Code Analyzer found ${{ steps.code-analyzer.outputs.num-sev1-violations }} critical and ${{ steps.code-analyzer.outputs.num-sev2-violations }} high severity violations."
+          exit 1
+
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload analysis artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-artifacts
+          path: |
+            sfca_results.json
+          if-no-files-found: ignore

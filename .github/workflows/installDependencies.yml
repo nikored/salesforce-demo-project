@@ -1,0 +1,82 @@
+name: Install Dependencies
+
+on:
+  workflow_call:
+    outputs:
+      has_js:
+        description: Whether force-app contains LWC/Aura JavaScript sources
+        value: ${{ jobs.setup.outputs.has_js }}
+      has_tests:
+        description: Whether LWC Jest tests exist in force-app
+        value: ${{ jobs.setup.outputs.has_tests }}
+      has_metadata:
+        description: Whether force-app contains any metadata
+        value: ${{ jobs.setup.outputs.has_metadata }}
+
+permissions:
+  contents: read
+
+env:
+  SGD_VERSION: latest
+
+jobs:
+  setup:
+    name: Install dependencies and detect sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      has_js: ${{ steps.detect.outputs.has_js }}
+      has_tests: ${{ steps.detect.outputs.has_tests }}
+      has_metadata: ${{ steps.detect.outputs.has_metadata }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Detect project sources
+        id: detect
+        run: |
+          if find force-app -type f \( -path '*/lwc/*' -o -path '*/aura/*' \) -name '*.js' 2>/dev/null | grep -q .; then
+            echo "has_js=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_js=false" >> "$GITHUB_OUTPUT"
+          fi
+          if find force-app -type f -path '*__tests__*' -name '*.test.js' 2>/dev/null | grep -q .; then
+            echo "has_tests=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_tests=false" >> "$GITHUB_OUTPUT"
+          fi
+          if find force-app -mindepth 1 -type f 2>/dev/null | grep -q .; then
+            echo "has_metadata=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_metadata=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Warm the shared plugin cache so the sub-workflows restore instead of reinstalling.
+      - name: Cache Salesforce CLI plugins
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.local/share/sf/plugins
+          key: ${{ runner.os }}-sf-delta-${{ env.SGD_VERSION }}-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-sf-delta-
+
+      - name: Install Salesforce CLI and sfdx-git-delta
+        run: |
+          npm install -g @salesforce/cli
+          # sfdx-git-delta is unsigned; pipe the trust confirmation (no --no-prompt flag exists)
+          echo y | sf plugins install "sfdx-git-delta@${SGD_VERSION}"
+
+      - name: Install Salesforce Code Analyzer
+        if: steps.detect.outputs.has_metadata == 'true'
+        run: echo y | sf plugins install code-analyzer@latest

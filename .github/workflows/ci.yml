@@ -14,202 +14,31 @@ concurrency:
   group: ci-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
-env:
-  SGD_VERSION: latest
-
 jobs:
-  validate:
-    name: Lint, test, and validate deploy
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+  setup:
+    name: Install dependencies
+    uses: ./.github/workflows/installDependencies.yml
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+  lint:
+    name: Lint
+    needs: setup
+    uses: ./.github/workflows/lint.yml
+    with:
+      has_js: ${{ needs.setup.outputs.has_js }}
+      has_metadata: ${{ needs.setup.outputs.has_metadata }}
+    secrets: inherit
 
-      - name: Install npm dependencies
-        run: npm ci
+  test:
+    name: Test
+    needs: setup
+    uses: ./.github/workflows/test.yml
+    with:
+      has_tests: ${{ needs.setup.outputs.has_tests }}
 
-      - name: Detect project sources
-        id: detect
-        run: |
-          if find force-app -type f \( -path '*/lwc/*' -o -path '*/aura/*' \) -name '*.js' 2>/dev/null | grep -q .; then
-            echo "has_js=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_js=false" >> "$GITHUB_OUTPUT"
-          fi
-          if find force-app -type f -path '*__tests__*' -name '*.test.js' 2>/dev/null | grep -q .; then
-            echo "has_tests=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_tests=false" >> "$GITHUB_OUTPUT"
-          fi
-          if find force-app -mindepth 1 -type f 2>/dev/null | grep -q .; then
-            echo "has_metadata=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_metadata=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Prettier check
-        run: npm run prettier:verify
-
-      # Gated: skipped until LWC/Aura JavaScript exists in force-app.
-      - name: ESLint
-        if: steps.detect.outputs.has_js == 'true'
-        run: npm run lint
-
-      # Gated: skipped until LWC Jest tests exist in force-app.
-      - name: LWC Jest unit tests with coverage
-        if: steps.detect.outputs.has_tests == 'true'
-        run: npm run test:unit -- --coverage
-
-      - name: Cache Salesforce CLI plugins
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.npm
-            ~/.local/share/sf/plugins
-          key: ${{ runner.os }}-sf-delta-${{ env.SGD_VERSION }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-sf-delta-
-
-      - name: Install Salesforce CLI and sfdx-git-delta
-        run: |
-          npm install -g @salesforce/cli
-          # sfdx-git-delta is unsigned; pipe the trust confirmation (no --no-prompt flag exists)
-          echo y | sf plugins install "sfdx-git-delta@${SGD_VERSION}"
-
-      # JWT auth against a Developer/sandbox org; for production set SF_INSTANCE_URL to https://login.salesforce.com
-      - name: Authenticate to Salesforce via JWT
-        env:
-          SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
-          SF_USERNAME: ${{ secrets.SF_USERNAME }}
-          SF_INSTANCE_URL: ${{ secrets.SF_INSTANCE_URL }}
-          SF_JWT_KEY: ${{ secrets.SF_JWT_KEY }}
-        run: |
-          printf '%s\n' "$SF_JWT_KEY" > server.key
-          chmod 600 server.key
-          sf org login jwt \
-            --client-id "$SF_CLIENT_ID" \
-            --jwt-key-file server.key \
-            --username "$SF_USERNAME" \
-            --instance-url "$SF_INSTANCE_URL" \
-            --alias target-org \
-            --set-default
-
-      - name: Generate delta package for the pull request
-        id: delta
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          mkdir -p ./delta
-          echo "Generating delta: $BASE_SHA -> $HEAD_SHA"
-          if sf sgd:source:delta \
-            --from "$BASE_SHA" \
-            --to "$HEAD_SHA" \
-            --source-dir force-app \
-            --output-dir ./delta \
-            --generate-delta; then
-            echo "sgd_ok=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Delta generation failed; will fall back to full validation."
-            echo "sgd_ok=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Validate deploy against org
-        env:
-          SGD_OK: ${{ steps.delta.outputs.sgd_ok }}
-        run: |
-          PACKAGE_XML="./delta/package/package.xml"
-          DESTRUCTIVE_XML="./delta/destructiveChanges/destructiveChanges.xml"
-          HAS_TYPES=false
-          HAS_DESTRUCTIVE=false
-          grep -q '<types>' "$PACKAGE_XML" 2>/dev/null && HAS_TYPES=true
-          [ -f "$DESTRUCTIVE_XML" ] && grep -q '<types>' "$DESTRUCTIVE_XML" && HAS_DESTRUCTIVE=true
-
-          if [ "$HAS_TYPES" = true ]; then
-            VALIDATE_ARGS=(--manifest "$PACKAGE_XML" --target-org target-org --test-level RunLocalTests --wait 15)
-            if [ "$HAS_DESTRUCTIVE" = true ]; then
-              VALIDATE_ARGS+=(--post-destructive-changes "$DESTRUCTIVE_XML")
-            fi
-            sf project deploy validate "${VALIDATE_ARGS[@]}"
-          elif [ "$HAS_DESTRUCTIVE" = true ]; then
-            # Delete-only delta: sgd ships a minimal package.xml for this case
-            sf project deploy validate \
-              --manifest ./delta/destructiveChanges/package.xml \
-              --pre-destructive-changes "$DESTRUCTIVE_XML" \
-              --target-org target-org \
-              --test-level RunLocalTests \
-              --wait 15 \
-              --ignore-warnings
-          elif [ "$SGD_OK" = true ]; then
-            echo "No deployable metadata changes in this pull request; skipping org validation."
-          elif [ "${{ steps.detect.outputs.has_metadata }}" = true ]; then
-            echo "Falling back to full validation of force-app."
-            sf project deploy validate \
-              --source-dir force-app \
-              --target-org target-org \
-              --test-level RunLocalTests \
-              --wait 15
-          else
-            echo "force-app has no metadata yet; skipping org validation."
-          fi
-
-      # Java is required by the PMD engine bundled with Code Analyzer.
-      - name: Set up Java
-        if: steps.detect.outputs.has_metadata == 'true'
-        uses: actions/setup-java@v4
-        with:
-          distribution: zulu
-          java-version: "17"
-
-      - name: Install Salesforce Code Analyzer
-        if: steps.detect.outputs.has_metadata == 'true'
-        run: echo y | sf plugins install code-analyzer@latest
-
-      - name: Run Salesforce Code Analyzer
-        if: steps.detect.outputs.has_metadata == 'true'
-        id: code-analyzer
-        uses: forcedotcom/run-code-analyzer@v2
-        with:
-          run-arguments: --workspace force-app --view detail --output-file sfca_results.json
-          results-artifact-name: salesforce-code-analyzer-results
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Fail on critical or high severity violations
-        if: >-
-          steps.detect.outputs.has_metadata == 'true' &&
-          (steps.code-analyzer.outputs.num-sev1-violations > 0 ||
-          steps.code-analyzer.outputs.num-sev2-violations > 0)
-        run: |
-          echo "::error::Code Analyzer found ${{ steps.code-analyzer.outputs.num-sev1-violations }} critical and ${{ steps.code-analyzer.outputs.num-sev2-violations }} high severity violations."
-          exit 1
-
-      - name: Secret scan (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload test and analysis artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ci-artifacts
-          path: |
-            coverage/
-            sfca_results.json
-          if-no-files-found: ignore
-
-      - name: Clean up credentials and delta artifacts
-        if: always()
-        run: |
-          rm -f server.key
-          rm -rf ./delta
-          sf org logout --target-org target-org --no-prompt || true
+  deploy:
+    name: Validate deploy
+    needs: [setup, lint, test]
+    uses: ./.github/workflows/deploy-validate.yml
+    with:
+      has_metadata: ${{ needs.setup.outputs.has_metadata }}
+    secrets: inherit
