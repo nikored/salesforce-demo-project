@@ -4,13 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - 'force-app/**'
+      - "force-app/**"
   workflow_dispatch:
     inputs:
       from_ref:
         description: Git ref to diff from (defaults to the previous main commit)
         required: false
-        default: ''
+        default: ""
 
 permissions:
   contents: read

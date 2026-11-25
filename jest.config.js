@@ -1,6 +1,6 @@
-const { jestConfig } = require('@salesforce/sfdx-lwc-jest/config');
+const { jestConfig } = require("@salesforce/sfdx-lwc-jest/config");
 
 module.exports = {
-    ...jestConfig,
-    moduleFileExtensions: ['js', 'sfdx']
+  ...jestConfig,
+  moduleFileExtensions: ["js", "sfdx"],
 };
