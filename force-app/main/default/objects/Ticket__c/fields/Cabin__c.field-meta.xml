@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Cabin__c</fullName>
+    <label>Cabin</label>
+    <type>Picklist</type>
+    <valueSet>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Economy</fullName>
+                <default>true</default>
+            </value>
+            <value>
+                <fullName>Premium Economy</fullName>
+            </value>
+            <value>
+                <fullName>Business</fullName>
+            </value>
+            <value>
+                <fullName>First</fullName>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

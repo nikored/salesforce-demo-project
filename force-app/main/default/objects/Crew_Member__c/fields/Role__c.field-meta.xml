@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Role__c</fullName>
+    <label>Role</label>
+    <type>Picklist</type>
+    <valueSet>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Captain</fullName>
+            </value>
+            <value>
+                <fullName>First Officer</fullName>
+            </value>
+            <value>
+                <fullName>Purser</fullName>
+            </value>
+            <value>
+                <fullName>Flight Attendant</fullName>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+    <required>true</required>
+</CustomField>

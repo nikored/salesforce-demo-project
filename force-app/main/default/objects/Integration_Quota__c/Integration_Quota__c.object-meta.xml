@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <label>Integration Quota</label>
+    <pluralLabel>Integration Quotas</pluralLabel>
+    <nameField>
+        <label>Quota ID</label>
+        <type>AutoNumber</type>
+        <displayFormat>IQ-{0000}</displayFormat>
+    </nameField>
+    <sharingModel>Private</sharingModel>
+    <visibility>Public</visibility>
+</CustomObject>

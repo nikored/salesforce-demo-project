@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Alliance__c</fullName>
+    <label>Alliance</label>
+    <type>Picklist</type>
+    <valueSet>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>None</fullName>
+                <default>true</default>
+            </value>
+            <value>
+                <fullName>Star Alliance</fullName>
+            </value>
+            <value>
+                <fullName>Oneworld</fullName>
+            </value>
+            <value>
+                <fullName>SkyTeam</fullName>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

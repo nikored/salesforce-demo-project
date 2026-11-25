@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Total_Fare__c</fullName>
+    <label>Total Fare</label>
+    <type>Summary</type>
+    <summaryForeignKey>Ticket__c.Booking__c</summaryForeignKey>
+    <summaryOperation>sum</summaryOperation>
+    <summaryField>Ticket__c.Fare__c</summaryField>
+</CustomField>

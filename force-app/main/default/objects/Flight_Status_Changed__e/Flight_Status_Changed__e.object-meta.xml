@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <eventType>PublishAfterCommit</eventType>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <label>Flight Status Changed</label>
+    <pluralLabel>Flight Status Changed Events</pluralLabel>
+</CustomObject>

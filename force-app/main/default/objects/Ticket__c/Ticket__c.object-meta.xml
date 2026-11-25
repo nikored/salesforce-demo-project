@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <label>Ticket</label>
+    <pluralLabel>Tickets</pluralLabel>
+    <nameField>
+        <label>Ticket Number</label>
+        <type>AutoNumber</type>
+        <displayFormat>TK-{000000}</displayFormat>
+    </nameField>
+    <sharingModel>ControlledByParent</sharingModel>
+    <visibility>Public</visibility>
+</CustomObject>
