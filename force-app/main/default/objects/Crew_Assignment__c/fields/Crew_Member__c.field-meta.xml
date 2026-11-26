@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Crew_Member__c</fullName>
+    <label>Crew Member</label>
+    <type>Lookup</type>
+    <referenceTo>Crew_Member__c</referenceTo>
+    <relationshipName>Assignments</relationshipName>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <required>true</required>
+</CustomField>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>ISO2__c</fullName>
+    <label>ISO-2 Code</label>
+    <type>Text</type>
+    <length>2</length>
+    <externalId>true</externalId>
+    <required>true</required>
+    <unique>true</unique>
+</CustomField>
