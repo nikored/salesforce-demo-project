@@ -3,7 +3,7 @@
  * here; queries and writes run in user mode to enforce CRUD/FLS.
  */
 public inherited sharing class CountryProfileDao {
-  private static final String FIELDS = 'Id, Name, ISO2__c, Region__c, Currencies__c, Languages__c, Calling_Code__c, Timezones__c, Driving_Side__c, Is_Schengen__c, Flag_URL__c, Last_Synced__c, Source_Status__c';
+  private static final String FIELDS = 'Id, Name, ISO2__c, Official_Name__c, Region__c, Currencies__c, Languages__c, Calling_Code__c, Timezones__c, Driving_Side__c, Is_Schengen__c, Flag_URL__c, Last_Synced__c, Source_Status__c';
 
   public Country_Profile__c findByIso2(String iso2) {
     if (String.isBlank(iso2)) {

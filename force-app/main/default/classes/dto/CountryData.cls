@@ -13,6 +13,8 @@ public class CountryData {
   @AuraEnabled
   public String name;
   @AuraEnabled
+  public String officialName;
+  @AuraEnabled
   public String region;
   @AuraEnabled
   public String currencies;
@@ -40,6 +42,7 @@ public class CountryData {
     data.recordId = record.Id;
     data.iso2Code = record.ISO2__c;
     data.name = record.Name;
+    data.officialName = record.Official_Name__c;
     data.region = record.Region__c;
     data.currencies = record.Currencies__c;
     data.languages = record.Languages__c;
@@ -58,6 +61,7 @@ public class CountryData {
       Id = this.recordId,
       Name = this.name,
       ISO2__c = this.iso2Code,
+      Official_Name__c = this.officialName,
       Region__c = this.region,
       Currencies__c = this.currencies,
       Languages__c = this.languages,
