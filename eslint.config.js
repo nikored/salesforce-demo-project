@@ -7,6 +7,10 @@ module.exports = [
     files: ["**/__tests__/**/*.js"],
     plugins: { jest },
     languageOptions: { globals: jest.environments.globals.globals },
-    rules: jest.configs.recommended.rules,
+    rules: {
+      ...jest.configs.recommended.rules,
+      // Timers are fine in tests (flushPromises); the rule targets components.
+      "@lwc/lwc/no-async-operation": "off",
+    },
   },
 ];

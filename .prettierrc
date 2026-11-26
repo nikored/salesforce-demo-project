@@ -3,6 +3,10 @@
     "plugins": ["prettier-plugin-apex", "@prettier/plugin-xml"],
     "overrides": [
         {
+            "files": "**/lwc/**/*.html",
+            "options": { "parser": "lwc" }
+        },
+        {
             "files": "**/@(aura|lwc)/**/js/{!(*.test|*.spec).js,!(lwc|aura).js}",
             "options": { "tabWidth": 2 }
         }
