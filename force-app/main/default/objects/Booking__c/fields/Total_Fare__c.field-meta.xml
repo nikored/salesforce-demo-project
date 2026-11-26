@@ -5,5 +5,5 @@
     <type>Summary</type>
     <summaryForeignKey>Ticket__c.Booking__c</summaryForeignKey>
     <summaryOperation>sum</summaryOperation>
-    <summaryField>Ticket__c.Fare__c</summaryField>
+    <summarizedField>Ticket__c.Fare__c</summarizedField>
 </CustomField>

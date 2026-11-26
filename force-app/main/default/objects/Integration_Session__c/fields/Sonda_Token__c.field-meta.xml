@@ -3,5 +3,7 @@
     <fullName>Sonda_Token__c</fullName>
     <label>Sonda Token</label>
     <type>EncryptedText</type>
-    <length>255</length>
+    <maskChar>X</maskChar>
+    <maskType>all</maskType>
+    <length>175</length>
 </CustomField>

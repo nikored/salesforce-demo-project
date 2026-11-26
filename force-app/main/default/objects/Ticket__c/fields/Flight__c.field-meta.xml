@@ -5,6 +5,6 @@
     <type>Lookup</type>
     <referenceTo>Flight__c</referenceTo>
     <relationshipName>Tickets</relationshipName>
-    <deleteConstraint>SetNull</deleteConstraint>
+    <deleteConstraint>Restrict</deleteConstraint>
     <required>true</required>
 </CustomField>
