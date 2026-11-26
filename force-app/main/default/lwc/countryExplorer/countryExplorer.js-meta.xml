@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Country Explorer</masterLabel>
+    <description
+  >Searches countries (cache-first via REST Countries) or renders a pre-selected Country Profile record.</description>
+    <targets>
+        <target>lightning__AppPage</target>
+        <target>lightning__RecordPage</target>
+        <target>lightningCommunity__Page</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__AppPage">
+            <property
+        name="recordId"
+        type="String"
+        label="Country Profile Record Id"
+        description="Optional. When set, the component renders that Country Profile directly and skips search."
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

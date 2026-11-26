@@ -1,0 +1,99 @@
+<template>
+  <template lwc:if={loading}>
+    <lightning-spinner
+      alternative-text="Loading country"
+      size="small"
+    ></lightning-spinner>
+  </template>
+
+  <template lwc:if={hasCountry}>
+    <article class="country-widget" aria-label={ariaLabel}>
+      <header class="widget-header">
+        <div class="flag-frame">
+          <img src={country.flagUrl} alt={flagAlt} loading="lazy" />
+        </div>
+        <div class="country-identity">
+          <div class="country-name-row">
+            <h1 class="country-name">{country.name}</h1>
+            <template lwc:if={country.iso2Code}>
+              <span class="iso-badge">{country.iso2Code}</span>
+            </template>
+          </div>
+          <template lwc:if={country.officialName}>
+            <p class="country-subtitle">{country.officialName}</p>
+          </template>
+        </div>
+      </header>
+
+      <dl class="meta-list">
+        <template lwc:if={country.region}>
+          <div class="meta-row">
+            <dt class="meta-label">Region</dt>
+            <dd class="meta-value">{country.region}</dd>
+          </div>
+        </template>
+        <template lwc:if={country.iso2Code}>
+          <div class="meta-row">
+            <dt class="meta-label">ISO-2</dt>
+            <dd class="meta-value mono">{country.iso2Code}</dd>
+          </div>
+        </template>
+        <template lwc:if={country.currencies}>
+          <div class="meta-row">
+            <dt class="meta-label">Currencies</dt>
+            <dd class="meta-value">{country.currencies}</dd>
+          </div>
+        </template>
+        <template lwc:if={country.languages}>
+          <div class="meta-row">
+            <dt class="meta-label">Languages</dt>
+            <dd class="meta-value">{country.languages}</dd>
+          </div>
+        </template>
+        <template lwc:if={country.callingCode}>
+          <div class="meta-row">
+            <dt class="meta-label">Calling code</dt>
+            <dd class="meta-value mono">{country.callingCode}</dd>
+          </div>
+        </template>
+        <template lwc:if={country.timezones}>
+          <div class="meta-row">
+            <dt class="meta-label">Timezones</dt>
+            <dd class="meta-value mono">{country.timezones}</dd>
+          </div>
+        </template>
+        <template lwc:if={country.drivingSide}>
+          <div class="meta-row">
+            <dt class="meta-label">Driving side</dt>
+            <dd class="meta-value">
+              <span class="driving-pill">
+                <span class="driving-dot" aria-hidden="true"></span>
+                {country.drivingSide}
+              </span>
+            </dd>
+          </div>
+        </template>
+      </dl>
+
+      <footer class="widget-footer">
+        <div class="widget-badges">
+          <lightning-badge
+            label={sourceLabel}
+            variant={sourceVariant}
+          ></lightning-badge>
+          <template lwc:if={country.isSchengen}>
+            <lightning-badge label="Schengen"></lightning-badge>
+          </template>
+        </div>
+        <template lwc:if={canResync}>
+          <lightning-button
+            label="Re-sync"
+            icon-name="utility:refresh"
+            onclick={handleResync}
+            disabled={loading}
+          ></lightning-button>
+        </template>
+      </footer>
+    </article>
+  </template>
+</template>

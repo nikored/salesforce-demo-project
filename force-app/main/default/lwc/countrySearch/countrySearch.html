@@ -1,0 +1,41 @@
+<template>
+  <lightning-card title="Country Search" icon-name="standard:country">
+    <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+      <div class="slds-grid slds-gutters slds-grid_vertical-align-end">
+        <div class="slds-col slds-size_1-of-2">
+          <lightning-input
+            label="Country"
+            placeholder="Name or ISO-2 code (e.g. Canada or CA)"
+            value={query}
+            onchange={handleQueryChange}
+            onkeyup={handleKeyUp}
+            disabled={isLoading}
+          ></lightning-input>
+        </div>
+        <div class="slds-col">
+          <lightning-button
+            label="Search"
+            icon-name="utility:search"
+            variant="brand"
+            onclick={handleSearch}
+            disabled={isSearchDisabled}
+          ></lightning-button>
+        </div>
+      </div>
+
+      <template lwc:if={errorMessage}>
+        <div class="slds-box slds-theme_error slds-m-top_medium" role="alert">
+          {errorMessage}
+        </div>
+      </template>
+
+      <div class="slds-m-top_medium">
+        <c-country-profile
+          country={country}
+          loading={isLoading}
+          onresync={handleResync}
+        ></c-country-profile>
+      </div>
+    </div>
+  </lightning-card>
+</template>
