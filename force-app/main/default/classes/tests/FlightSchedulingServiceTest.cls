@@ -72,10 +72,7 @@ private class FlightSchedulingServiceTest {
     FlightData soapFlight = new FlightData();
     soapFlight.flightNumber = 'SB1001';
     soapFlight.externalId = '5555';
-    gateway.flightsByRoute.put(
-      'EZE-YYZ',
-      new List<FlightData>{ soapFlight }
-    );
+    gateway.flightsByRoute.put('EZE-YYZ', new List<FlightData>{ soapFlight });
     FlightSchedulingService service = new FlightSchedulingService(
       gateway,
       new AirportDao(),
@@ -134,10 +131,7 @@ private class FlightSchedulingServiceTest {
     FlightData soapFlight = new FlightData();
     soapFlight.flightNumber = 'SB1001';
     soapFlight.externalId = '8888';
-    gateway.flightsByRoute.put(
-      'EZE-YYZ',
-      new List<FlightData>{ soapFlight }
-    );
+    gateway.flightsByRoute.put('EZE-YYZ', new List<FlightData>{ soapFlight });
     FlightSchedulingService service = new FlightSchedulingService(
       gateway,
       new AirportDao(),

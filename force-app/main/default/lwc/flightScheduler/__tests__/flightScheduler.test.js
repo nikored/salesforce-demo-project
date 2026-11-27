@@ -148,9 +148,7 @@ describe("c-flight-scheduler", () => {
     await selectRoute(element, { ...ROUTE_RESULT, flights: [] });
 
     expect(element.shadowRoot.querySelector("lightning-datatable")).toBeNull();
-    expect(element.shadowRoot.textContent).toContain(
-      "No recent flights found"
-    );
+    expect(element.shadowRoot.textContent).toContain("No recent flights found");
     expect(element.shadowRoot.textContent).toContain("EZE → YYZ");
 
     setInputValue(element, "Departure", "2026-12-01T10:00");
