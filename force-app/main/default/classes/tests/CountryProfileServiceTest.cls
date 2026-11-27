@@ -231,8 +231,10 @@ private class CountryProfileServiceTest {
 
     Test.startTest();
     CountryData data = service.resync(
-      Country_Profile__c.SObjectType.getDescribe().getKeyPrefix() +
-      '000000000000'
+      Country_Profile__c.SObjectType.getDescribe(
+          SObjectDescribeOptions.DEFERRED
+        )
+        .getKeyPrefix() + '000000000000'
     );
     Test.stopTest();
 
@@ -319,8 +321,10 @@ private class CountryProfileServiceTest {
 
     Test.startTest();
     CountryData data = service.getById(
-      Country_Profile__c.SObjectType.getDescribe().getKeyPrefix() +
-      '000000000000'
+      Country_Profile__c.SObjectType.getDescribe(
+          SObjectDescribeOptions.DEFERRED
+        )
+        .getKeyPrefix() + '000000000000'
     );
     Test.stopTest();
 

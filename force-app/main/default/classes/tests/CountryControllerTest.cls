@@ -108,8 +108,10 @@ private class CountryControllerTest {
   @isTest
   static void getCountryByIdUnknownThrows() {
     assertAuraHandledById(
-      Country_Profile__c.SObjectType.getDescribe().getKeyPrefix() +
-      '000000000000'
+      Country_Profile__c.SObjectType.getDescribe(
+          SObjectDescribeOptions.DEFERRED
+        )
+        .getKeyPrefix() + '000000000000'
     );
   }
 
