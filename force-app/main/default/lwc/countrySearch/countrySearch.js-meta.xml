@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <isExposed>false</isExposed>
+    <masterLabel>Country Search</masterLabel>
+    <description
+  >Country query input with cache-first lookup. The line variant renders a compact chip and fires countryselect events for pickers.</description>
+</LightningComponentBundle>

@@ -6,3 +6,7 @@ coverage/
 _AgentDocs/
 package-lock.json
 README.md
+# Prettier's HTML formatter quotes LWC template bindings (lwc:if="{x}"), which
+# is invalid LWC syntax — keep component templates out of its reach.
+force-app/**/lwc/**/*.html
+force-app/**/aura/**/*.html

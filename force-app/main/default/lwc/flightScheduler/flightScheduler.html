@@ -1,0 +1,127 @@
+<template>
+  <lightning-card title={title} icon-name="custom:custom48">
+    <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+      <c-flight-location-picker
+        onlocationschange={handleLocationsChange}
+      ></c-flight-location-picker>
+
+      <template lwc:if={errorMessage}>
+        <div class="slds-box slds-theme_error slds-m-top_medium" role="alert">
+          {errorMessage}
+        </div>
+      </template>
+
+      <template lwc:if={isChecking}>
+        <div class="slds-is-relative slds-m-top_medium">
+          <lightning-spinner
+            alternative-text="Checking flights"
+            size="small"
+          ></lightning-spinner>
+        </div>
+      </template>
+
+      <template lwc:if={hasRoute}>
+        <div class="slds-m-top_medium">
+          <p class="slds-text-body_small slds-text-color_weak">
+            {airportSummary} — {flightRows.length} flight(s) on this route
+          </p>
+          <template lwc:if={hasResults}>
+            <lightning-datatable
+              key-field="id"
+              data={flightRows}
+              columns={columns}
+              hide-checkbox-column
+            ></lightning-datatable>
+          </template>
+          <template lwc:else>
+            <div
+              class="slds-box slds-theme_shade slds-m-top_small slds-text-align_center slds-text-color_weak"
+            >
+              No recent flights found on this route.
+            </div>
+          </template>
+        </div>
+
+        <div class="slds-m-top_medium slds-box slds-theme_shade">
+          <p class="slds-text-title_caps slds-m-bottom_small">
+            Schedule a new flight
+          </p>
+          <div class="slds-grid slds-gutters slds-grid_vertical-align-end">
+            <div class="slds-col">
+              <lightning-input
+                label="Flight number"
+                value={flightNumber}
+                onchange={handleFlightNumberChange}
+                disabled={isScheduling}
+              ></lightning-input>
+            </div>
+            <div class="slds-col">
+              <lightning-combobox
+                label="Airline"
+                options={airlineOptions}
+                value={airlineId}
+                onchange={handleAirlineChange}
+                disabled={isScheduling}
+              ></lightning-combobox>
+            </div>
+            <div class="slds-col">
+              <lightning-input
+                type="datetime"
+                label="Departure"
+                value={departure}
+                onchange={handleDepartureChange}
+                disabled={isScheduling}
+              ></lightning-input>
+            </div>
+            <div class="slds-col">
+              <lightning-input
+                type="number"
+                label="Base fare (USD)"
+                value={baseFare}
+                onchange={handleBaseFareChange}
+                disabled={isScheduling}
+              ></lightning-input>
+            </div>
+            <div class="slds-col slds-grow-none">
+              <lightning-button
+                label="Schedule flight"
+                icon-name="utility:date_time"
+                variant="brand"
+                onclick={handleSchedule}
+                disabled={isScheduleDisabled}
+              ></lightning-button>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <template lwc:if={hasScheduledFlight}>
+        <div class="slds-m-top_medium slds-box">
+          <div
+            class="slds-grid slds-grid_vertical-align-center slds-gutters_small"
+          >
+            <div class="slds-col slds-grow-none">
+              <lightning-badge
+                label={publishStatus}
+                variant={publishStatusVariant}
+              ></lightning-badge>
+            </div>
+            <div class="slds-col">
+              Flight <a href={scheduledFlightLink}>{flightNumber}</a> created.
+              <template lwc:if={isPendingPublish}>
+                Publishing to SondaHub in the background…
+              </template>
+            </div>
+            <div class="slds-col slds-grow-none">
+              <lightning-button
+                label="Refresh status"
+                icon-name="utility:refresh"
+                onclick={refreshPublishStatus}
+              ></lightning-button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </lightning-card>
+</template>

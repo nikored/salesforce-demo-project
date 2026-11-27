@@ -1,0 +1,26 @@
+<template>
+  <template lwc:if={hasRecordId}>
+    <template lwc:if={errorMessage}>
+      <div class="slds-box slds-theme_error" role="alert">{errorMessage}</div>
+    </template>
+    <template lwc:else>
+      <template lwc:if={isLine}>
+        <c-country-chip country={country}></c-country-chip>
+      </template>
+      <template lwc:else>
+        <c-country-profile
+          country={country}
+          loading={isLoading}
+          onresync={handleResync}
+        ></c-country-profile>
+      </template>
+    </template>
+  </template>
+
+  <template lwc:else>
+    <c-country-search
+      variant={variant}
+      oncountryselect={handleCountrySelect}
+    ></c-country-search>
+  </template>
+</template>

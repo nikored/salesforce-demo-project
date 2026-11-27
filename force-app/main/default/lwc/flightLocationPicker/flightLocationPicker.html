@@ -1,0 +1,36 @@
+<template>
+  <lightning-card title={title} icon-name="standard:location">
+    <lightning-button-icon
+      slot="actions"
+      icon-name="utility:forward_up"
+      alternative-text="Swap origin and destination"
+      title="Swap origin and destination"
+      onclick={handleSwap}
+      disabled={isSwapDisabled}
+    ></lightning-button-icon>
+    <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+      <div class="slds-grid slds-gutters">
+        <div class="slds-col">
+          <p class="slds-text-title_caps slds-m-bottom_x-small">Origin</p>
+          <c-country-explorer
+            variant="line"
+            oncountryselect={handleOriginSelect}
+          ></c-country-explorer>
+        </div>
+        <div class="slds-col">
+          <p class="slds-text-title_caps slds-m-bottom_x-small">Destination</p>
+          <c-country-explorer
+            variant="line"
+            oncountryselect={handleDestinationSelect}
+          ></c-country-explorer>
+        </div>
+      </div>
+
+      <template lwc:if={hasRoute}>
+        <div class="slds-m-top_small slds-text-body_small slds-text-color_weak">
+          {routeSummary}
+        </div>
+      </template>
+    </div>
+  </lightning-card>
+</template>
