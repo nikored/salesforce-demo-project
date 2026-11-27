@@ -28,5 +28,9 @@
         <members>*</members>
         <name>StaticResource</name>
     </types>
+    <types>
+        <members>Flight__c.Latest_Flights</members>
+        <name>ListView</name>
+    </types>
     <version>68.0</version>
 </Package>

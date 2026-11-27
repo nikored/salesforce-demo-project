@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <actionOverrides>
+        <actionName>Tab</actionName>
+        <content>Flight_Schedule_Manager_Home</content>
+        <formFactor>Large</formFactor>
+        <skipRecordTypeSelect>false</skipRecordTypeSelect>
+        <type>Flexipage</type>
+        <pageOrSobjectType>standard-home</pageOrSobjectType>
+    </actionOverrides>
+    <description
+  >Manage flight schedules, bookings, crew, and country profiles.</description>
+    <formFactors>Large</formFactors>
+    <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
+    <isNavTabPersistenceDisabled>false</isNavTabPersistenceDisabled>
+    <isOmniPinnedViewEnabled>false</isOmniPinnedViewEnabled>
+    <label>Flight Schedule Manager</label>
+    <navType>Standard</navType>
+    <tabs>standard-home</tabs>
+    <tabs>Country_Profile__c</tabs>
+    <tabs>Flight__c</tabs>
+    <tabs>Booking__c</tabs>
+    <tabs>Ticket__c</tabs>
+    <tabs>Aircraft__c</tabs>
+    <tabs>Airline__c</tabs>
+    <tabs>Airport__c</tabs>
+    <tabs>Crew_Member__c</tabs>
+    <tabs>Crew_Assignment__c</tabs>
+    <tabs>Integration_Log__c</tabs>
+    <tabs>Integration_Quota__c</tabs>
+    <tabs>Integration_Session__c</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Latest_Flights</fullName>
+    <columns>NAME</columns>
+    <columns>Status__c</columns>
+    <columns>Publish_Status__c</columns>
+    <columns>Origin_Airport__c</columns>
+    <columns>Destination_Airport__c</columns>
+    <filterScope>Mine</filterScope>
+    <label>Latest Flights</label>
+</ListView>

@@ -1,0 +1,22 @@
+<template>
+  <template lwc:if={hasCountry}>
+    <div class="chip" aria-label={ariaLabel}>
+      <span class="flag-frame">
+        <img src={country.flagUrl} alt={flagAlt} loading="lazy" />
+      </span>
+      <span class="chip-name" title={country.name}>{country.name}</span>
+      <template lwc:if={country.iso2Code}>
+        <span class="iso-badge">{country.iso2Code}</span>
+      </template>
+      <template lwc:if={removable}>
+        <lightning-button-icon
+          icon-name="utility:clear"
+          alternative-text="Change country"
+          title="Change country"
+          variant="bare"
+          onclick={handleChange}
+        ></lightning-button-icon>
+      </template>
+    </div>
+  </template>
+</template>
