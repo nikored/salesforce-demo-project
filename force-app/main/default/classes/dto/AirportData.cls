@@ -26,7 +26,9 @@ public class AirportData {
     data.iata = record.IATA__c;
     data.name = record.Name;
     data.city = record.City__c;
-    data.countryIso2 = record.Country__r != null ? record.Country__r.ISO2__c : null;
+    data.countryIso2 = record.Country__r != null
+      ? record.Country__r.ISO2__c
+      : null;
     data.timezone = record.Timezone__c;
     data.latitude = record.Latitude__c;
     data.longitude = record.Longitude__c;

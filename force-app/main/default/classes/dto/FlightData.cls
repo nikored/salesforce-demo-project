@@ -37,6 +37,9 @@ public class FlightData {
     FlightData data = new FlightData();
     data.externalId = record.External_Id__c;
     data.flightNumber = record.Flight_Number__c;
+    data.airlineId = record.Airline__r != null
+      ? record.Airline__r.External_Id__c
+      : null;
     data.originIata = record.Origin_Airport__r != null
       ? record.Origin_Airport__r.IATA__c
       : null;

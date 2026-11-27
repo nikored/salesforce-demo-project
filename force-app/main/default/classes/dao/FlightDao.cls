@@ -6,6 +6,8 @@
  */
 public inherited sharing class FlightDao {
   private static final String FIELDS = 'Id, Name, Flight_Number__c, Status__c, Publish_Status__c, Scheduled_Departure__c, Scheduled_Arrival__c, Base_Fare__c, Seats_Total__c, Seats_Available__c, External_Id__c, Origin_Airport__c, Origin_Airport__r.IATA__c, Destination_Airport__c, Destination_Airport__r.IATA__c, Airline__c';
+  private static final String PUBLISH_FIELDS = 'Id, Flight_Number__c, Scheduled_Departure__c, Scheduled_Arrival__c, Seats_Total__c, Base_Fare__c, Origin_Airport__r.IATA__c, Destination_Airport__r.IATA__c, Airline__r.External_Id__c';
+  private static final String ROUTE_LIST_FIELDS = 'Id, Flight_Number__c, Status__c, Gate__c, Terminal__c, Scheduled_Departure__c, Scheduled_Arrival__c, Base_Fare__c, Seats_Total__c, Seats_Available__c, External_Id__c, Origin_Airport__r.IATA__c, Destination_Airport__r.IATA__c, Airline__r.External_Id__c';
 
   public Flight__c findById(Id recordId) {
     if (recordId == null) {
@@ -25,31 +27,57 @@ public inherited sharing class FlightDao {
   }
 
   /**
-   * Marks the flight Published after the SOAP CreateFlight round trip and
-   * stores the SondaHub id on External_Id__c. System mode: integration
-   * bookkeeping written from the queueable, independent of the dispatcher's
-   * FLS.
+   * Oldest Pending flights awaiting SOAP publish, capped at maxRows so the
+   * queueable stays under the 100-callouts-per-transaction limit.
    */
-  public void markPublished(Id recordId, String externalId) {
-    updatePublishStatus(recordId, 'Published', externalId);
-  }
-
-  public void markFailed(Id recordId) {
-    updatePublishStatus(recordId, 'Failed', null);
-  }
-
-  private void updatePublishStatus(
-    Id recordId,
-    String publishStatus,
-    String externalId
-  ) {
-    Flight__c record = new Flight__c(
-      Id = recordId,
-      Publish_Status__c = publishStatus
+  public List<Flight__c> findPendingForPublish(Integer maxRows) {
+    return Database.query(
+      'SELECT ' +
+        PUBLISH_FIELDS +
+        ' FROM Flight__c WHERE Publish_Status__c = \'Pending\'' +
+        ' WITH SYSTEM_MODE ORDER BY CreatedDate ASC LIMIT :maxRows'
     );
-    if (String.isNotBlank(externalId)) {
-      record.External_Id__c = externalId;
+  }
+
+  public Boolean hasPendingForPublish() {
+    return Database.countQuery(
+        'SELECT COUNT() FROM Flight__c WHERE Publish_Status__c = \'Pending\''
+      ) > 0;
+  }
+
+  /**
+   * Dispatcher-created flights on a route that are Scheduled and already
+   * Published to SondaHub, oldest departure first. These are appended to the
+   * SOAP route list by FlightSchedulingService because the hub never echoes
+   * them back. System mode like findById: the dispatcher permission set does
+   * not grant FLS on every displayed field.
+   */
+  public List<Flight__c> findScheduledPublishedByRoute(
+    String originIata,
+    String destinationIata
+  ) {
+    return Database.query(
+      'SELECT ' +
+        ROUTE_LIST_FIELDS +
+        ' FROM Flight__c' +
+        ' WHERE Status__c = \'Scheduled\'' +
+        ' AND Publish_Status__c = \'Published\'' +
+        ' AND Origin_Airport__r.IATA__c = :originIata' +
+        ' AND Destination_Airport__r.IATA__c = :destinationIata' +
+        ' WITH SYSTEM_MODE ORDER BY Scheduled_Departure__c ASC'
+    );
+  }
+
+  /**
+   * Bulk write of publish outcomes collected during the queueable's callout
+   * loop. One DML after all callouts: any DML between callouts would leave
+   * uncommitted work pending and block the next callout. System mode:
+   * integration bookkeeping, independent of the dispatcher's FLS.
+   */
+  public void updatePublishOutcomes(List<Flight__c> outcomes) {
+    if (outcomes == null || outcomes.isEmpty()) {
+      return;
     }
-    Database.update(record, AccessLevel.SYSTEM_MODE);
+    Database.update(outcomes, AccessLevel.SYSTEM_MODE);
   }
 }
