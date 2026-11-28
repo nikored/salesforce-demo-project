@@ -122,7 +122,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [originIata, destinationIata, flightNumber, airlineId, departure, baseFare]
+              required:
+                [
+                  originIata,
+                  destinationIata,
+                  flightNumber,
+                  airlineId,
+                  departure,
+                  baseFare,
+                ]
               properties:
                 originIata:
                   type: string
@@ -149,7 +157,7 @@ paths:
               baseFare: 450
               seatsTotal: 180
       responses:
-        '202':
+        "202":
           description: Flight created locally; publish continues asynchronously
           content:
             application/json:
@@ -171,8 +179,8 @@ paths:
                     type: number
                   statusUrl:
                     type: string
-        '422':
-          $ref: '#/components/responses/Unprocessable'
+        "422":
+          $ref: "#/components/responses/Unprocessable"
     get:
       summary: Search flights on a route (pragmatic)
       description: |
