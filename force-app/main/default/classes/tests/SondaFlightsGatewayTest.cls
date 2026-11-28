@@ -192,6 +192,34 @@ private class SondaFlightsGatewayTest {
   }
 
   @isTest
+  static void updateBooking_mapsStatusAndReplaysSessionToken() {
+    SondaFlightsSoapMock mock = new SondaFlightsSoapMock();
+    Test.setMock(WebServiceMock.class, mock);
+    BookingData draft = newBookingDraft();
+    draft.externalId = '9001';
+    draft.status = 'cancelled';
+
+    Test.startTest();
+    BookingData updated = newGateway().updateBooking(draft);
+    SondaFlightsGateway.flush();
+    Test.stopTest();
+
+    Assert.areEqual('9001', updated.externalId);
+    Assert.areEqual('cancelled', updated.status);
+    Assert.areEqual(
+      'seeded-token',
+      mock.lastInputHeaders.get('X-Sondahub-Session')
+    );
+    List<Integration_Log__c> logs = [
+      SELECT Status__c
+      FROM Integration_Log__c
+      WHERE Operation__c = 'UpdateBooking'
+    ];
+    Assert.areEqual(1, logs.size());
+    Assert.areEqual('Success', logs[0].Status__c);
+  }
+
+  @isTest
   static void createBooking_faultTranslatesToIntegrationException() {
     SondaFlightsSoapMock mock = new SondaFlightsSoapMock();
     mock.faultMode = true;

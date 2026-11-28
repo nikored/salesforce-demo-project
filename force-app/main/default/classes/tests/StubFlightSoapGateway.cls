@@ -13,6 +13,9 @@ public class StubFlightSoapGateway implements IFlightSoapGateway {
   public IntegrationException createBookingFault;
   public Integer createBookingFaultAfter;
   public Integer createBookingCalls = 0;
+  public BookingData updateBookingRequest;
+  public IntegrationException updateBookingFault;
+  public Integer updateBookingCalls = 0;
 
   public List<AirportData> listAirports(String countryIso2) {
     return airportsByCountry.containsKey(countryIso2)
@@ -59,6 +62,21 @@ public class StubFlightSoapGateway implements IFlightSoapGateway {
     createBookingRequest = draft;
     draft.externalId = '7777';
     draft.locator = 'X7K2P9';
+    return draft;
+  }
+
+  public BookingData updateBooking(BookingData draft) {
+    updateBookingCalls++;
+    if (updateBookingFault != null) {
+      throw updateBookingFault;
+    }
+    updateBookingRequest = draft;
+    if (String.isBlank(draft.externalId)) {
+      draft.externalId = '7777';
+    }
+    if (String.isBlank(draft.locator)) {
+      draft.locator = 'X7K2P9';
+    }
     return draft;
   }
 }
