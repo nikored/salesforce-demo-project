@@ -49,7 +49,10 @@ public inherited sharing class BookingDao {
 
   public Booking__c insertBooking(Booking__c record) {
     Database.insert(record, AccessLevel.USER_MODE);
-    return record;
+    // Auto-number Name is not always refreshed onto the in-memory row after
+    // USER_MODE insert; requery so callers (REST statusUrl, bookingNumber)
+    // see BK-….
+    return findById(record.Id);
   }
 
   /**

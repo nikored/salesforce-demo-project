@@ -63,8 +63,9 @@ public with sharing class BookingService implements IBookingService {
       Idempotency_Key__c = request.idempotencyKey
     );
     // Total_Fare__c is a roll-up summary of Ticket__c.Fare__c and computes
-    // itself once the tickets are inserted.
-    bookingDao.insertBooking(booking);
+    // itself once the tickets are inserted. insertBooking requeries so
+    // booking.Name (BK-…) is populated for the status response.
+    booking = bookingDao.insertBooking(booking);
 
     List<Ticket__c> tickets = new List<Ticket__c>();
     for (Integer i = 0; i < request.passengers.size(); i++) {

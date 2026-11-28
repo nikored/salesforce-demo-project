@@ -38,7 +38,26 @@ private class SeatInventoryServiceTest {
   static void cabinFullThrows() {
     Flight__c flight = newBookableFlight();
     SeatInventoryService service = new SeatInventoryService();
-    service.allocateSeats(flight.Id, 'Business', 18);
+    // Allocation alone only decrements the counter; occupied seats come from
+    // active tickets — mirror BookingService by inserting them after allocate.
+    List<String> held = service.allocateSeats(flight.Id, 'Business', 18);
+    Booking__c booking = TestDataFactory.newBooking('Portal', null);
+    insert booking;
+    List<Ticket__c> tickets = new List<Ticket__c>();
+    for (String seat : held) {
+      tickets.add(
+        new Ticket__c(
+          Booking__c = booking.Id,
+          Flight__c = flight.Id,
+          Cabin__c = 'Business',
+          Seat__c = seat,
+          Fare__c = 299,
+          Status__c = 'Pending',
+          Flight_Seat_Key__c = flight.Id + '|' + seat
+        )
+      );
+    }
+    insert tickets;
 
     SeatUnavailableException caught;
     try {
@@ -172,6 +191,7 @@ private class SeatInventoryServiceTest {
       Flight__c = flight.Id,
       Cabin__c = 'Economy',
       Seat__c = seat,
+      Fare__c = 299,
       Status__c = 'Pending',
       Flight_Seat_Key__c = flight.Id + '|' + seat
     );

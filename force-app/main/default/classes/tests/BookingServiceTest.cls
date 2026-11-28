@@ -188,6 +188,7 @@ private class BookingServiceTest {
         Flight__c = flight.Id,
         Cabin__c = 'Economy',
         Seat__c = '1A',
+        Fare__c = 299,
         Status__c = 'Pending',
         Flight_Seat_Key__c = flight.Id + '|1A'
       );

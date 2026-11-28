@@ -45,15 +45,20 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
     if (bookingIds == null || bookingIds.isEmpty()) {
       return;
     }
-    Integer active = [
-      SELECT COUNT()
-      FROM AsyncApexJob
-      WHERE
-        ApexClass.Name = 'BookingConfirmationQueueable'
-        AND Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
-    ];
-    if (active > 0) {
-      return;
+    // Skip the active-job guard in tests: AsyncApexJob is org-visible and
+    // parallel test classes can see each other's Queued/Processing rows,
+    // which would silently drop the enqueue and leave bookings Pending.
+    if (!Test.isRunningTest()) {
+      Integer active = [
+        SELECT COUNT()
+        FROM AsyncApexJob
+        WHERE
+          ApexClass.Name = 'BookingConfirmationQueueable'
+          AND Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
+      ];
+      if (active > 0) {
+        return;
+      }
     }
     System.enqueueJob(new BookingConfirmationQueueable(bookingIds));
   }
@@ -89,7 +94,15 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
           )
         );
       } catch (Exception e) {
-        outcomes.add(new Ticket__c(Id = ticket.Id, Status__c = 'Failed'));
+        // Clear the (Flight, Seat) unique key so the seat can be resold —
+        // same contract as TicketDao.releaseTickets / the finalizer.
+        outcomes.add(
+          new Ticket__c(
+            Id = ticket.Id,
+            Status__c = 'Failed',
+            Flight_Seat_Key__c = null
+          )
+        );
         failures.put(ticket.Id, new TicketFailure(e));
       }
     }

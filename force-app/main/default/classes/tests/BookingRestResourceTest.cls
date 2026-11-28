@@ -129,7 +129,8 @@ private class BookingRestResourceTest {
   @isTest
   static void postOnFullCabinReturns409() {
     // The aircraft has 18 business seats; fill them with two 9-passenger
-    // bookings (the per-booking passenger cap), then one more must 409.
+    // bookings (the per-booking passenger cap), then one more Business
+    // request must 409 (postRequest defaults to Economy, which still has room).
     Flight__c tight = newBookableFlight();
     BookingService service = new BookingService();
     for (Integer booking = 0; booking < 2; booking++) {
@@ -153,7 +154,23 @@ private class BookingRestResourceTest {
       );
     }
 
-    RestContext.request = postRequest(tight.Id, null);
+    RestRequest overflow = postRequest(tight.Id, null);
+    overflow.requestBody = Blob.valueOf(
+      JSON.serialize(
+        new Map<String, Object>{
+          'flightId' => tight.Id,
+          'cabin' => 'Business',
+          'bags' => 1,
+          'passengers' => new List<Object>{
+            new Map<String, Object>{
+              'firstName' => 'Ada',
+              'lastName' => 'Lovelace'
+            }
+          }
+        }
+      )
+    );
+    RestContext.request = overflow;
     RestContext.response = new RestResponse();
     BookingRestResource.createBooking();
 

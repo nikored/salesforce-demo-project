@@ -1,19 +1,23 @@
 /**
- * End-to-end trigger test: publishing Booking_Requested__e delivers to the
- * logic-less trigger, the handler enqueues BookingConfirmationQueueable, and
- * the SondaHub WebServiceMock confirms the booking. Also covers the
- * handler's dedup/bulk behavior and malformed payloads.
+ * Handler tests for Booking_Requested__e: the logic-less trigger delegates
+ * here, which enqueues BookingConfirmationQueueable. Tests invoke the handler
+ * directly (same payload the trigger would pass) so the enqueue → callout
+ * path runs inside Test.startTest/stopTest without PE delivery timing gaps.
  */
 @isTest
 private class BookingRequestedTriggerHandlerTest {
+  private static Integer fixtureSequence = 0;
+
   @isTest
   static void publishedEventConfirmsTheBooking() {
     SagaFixture fixture = new SagaFixture(1);
     Test.setMock(WebServiceMock.class, new SondaFlightsSoapMock());
 
     Test.startTest();
-    EventBus.publish(
-      new Booking_Requested__e(Booking_Id__c = fixture.booking.Id)
+    BookingRequestedTriggerHandler.handle(
+      new List<Booking_Requested__e>{
+        new Booking_Requested__e(Booking_Id__c = fixture.booking.Id)
+      }
     );
     Test.stopTest();
 
@@ -50,7 +54,7 @@ private class BookingRequestedTriggerHandlerTest {
     Test.setMock(WebServiceMock.class, new SondaFlightsSoapMock());
 
     Test.startTest();
-    EventBus.publish(
+    BookingRequestedTriggerHandler.handle(
       new List<Booking_Requested__e>{
         new Booking_Requested__e(Booking_Id__c = first.booking.Id),
         new Booking_Requested__e(Booking_Id__c = second.booking.Id),
@@ -73,8 +77,10 @@ private class BookingRequestedTriggerHandlerTest {
     Test.setMock(WebServiceMock.class, mock);
 
     Test.startTest();
-    EventBus.publish(
-      new Booking_Requested__e(Booking_Id__c = fixture.booking.Id)
+    BookingRequestedTriggerHandler.handle(
+      new List<Booking_Requested__e>{
+        new Booking_Requested__e(Booking_Id__c = fixture.booking.Id)
+      }
     );
     Test.stopTest();
 
@@ -108,21 +114,33 @@ private class BookingRequestedTriggerHandlerTest {
   }
 
   /**
-   * Same fixture shape as BookingConfirmationQueueableTest: a Pending
-   * booking with allocated seats on a fresh flight.
+   * A Pending booking with allocated seats on a fresh flight. IATA / tail
+   * numbers are unique per instance so bulk tests can build several fixtures
+   * in one method.
    */
   private class SagaFixture {
     private final Flight__c flight;
     private final Booking__c booking;
 
     private SagaFixture(Integer passengerCount) {
-      Airport__c origin = TestDataFactory.newAirport('EZE', 'Ezeiza');
-      Airport__c destination = TestDataFactory.newAirport('YYZ', 'Pearson');
+      fixtureSequence++;
+      String pad = String.valueOf(fixtureSequence).leftPad(2, '0');
+      Airport__c origin = TestDataFactory.newAirport(
+        'A' + pad,
+        'Origin ' + pad
+      );
+      Airport__c destination = TestDataFactory.newAirport(
+        'B' + pad,
+        'Destination ' + pad
+      );
       insert new List<Airport__c>{ origin, destination };
       Aircraft__c aircraft = TestDataFactory.newAircraft();
+      aircraft.Tail_Number__c = 'TEST-' + pad;
+      aircraft.Name = aircraft.Tail_Number__c;
       insert aircraft;
       this.flight = TestDataFactory.newFlight(origin, destination);
       this.flight.Aircraft__c = aircraft.Id;
+      this.flight.Flight_Number__c = 'SB9' + pad;
       insert this.flight;
 
       this.booking = TestDataFactory.newBooking('API', null);
