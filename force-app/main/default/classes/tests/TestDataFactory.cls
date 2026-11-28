@@ -106,6 +106,10 @@ public class TestDataFactory {
    * and 3 rows of Business (18 seats), no First.
    */
   public static Aircraft__c newAircraft() {
+    return newAircraft(null);
+  }
+
+  public static Aircraft__c newAircraft(Id homeAirportId) {
     return new Aircraft__c(
       Name = 'TEST-01',
       Tail_Number__c = 'TEST-01',
@@ -113,7 +117,8 @@ public class TestDataFactory {
       Economy_Seats__c = 72,
       Business_Seats__c = 18,
       First_Class_Seats__c = 0,
-      Status__c = 'Active'
+      Status__c = 'Active',
+      Home_Airport__c = homeAirportId
     );
   }
 

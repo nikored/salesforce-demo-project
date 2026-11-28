@@ -130,6 +130,7 @@ private class FlightPublishQueueableTest {
       'Toronto Pearson'
     );
     insert new List<Airport__c>{ origin, destination };
+    insert TestDataFactory.newAircraft(origin.Id);
     Flight__c flight = TestDataFactory.newFlight(origin, destination);
     insert flight;
     Test.setMock(WebServiceMock.class, new SondaFlightsSoapMock());
@@ -180,6 +181,7 @@ private class FlightPublishQueueableTest {
     Airline__c airline = TestDataFactory.newAirline('SB', 'SkyBridge Air');
     insert new List<Airport__c>{ origin, destination };
     insert airline;
+    insert TestDataFactory.newAircraft(origin.Id);
 
     List<Flight__c> flights = new List<Flight__c>();
     for (Integer i = 0; i < count; i++) {

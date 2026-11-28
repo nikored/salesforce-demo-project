@@ -6,7 +6,7 @@
  */
 public inherited sharing class FlightDao {
   private static final String FIELDS = 'Id, Name, Flight_Number__c, Status__c, Publish_Status__c, Scheduled_Departure__c, Scheduled_Arrival__c, Base_Fare__c, Seats_Total__c, Seats_Available__c, External_Id__c, Origin_Airport__c, Origin_Airport__r.IATA__c, Destination_Airport__c, Destination_Airport__r.IATA__c, Airline__c';
-  private static final String PUBLISH_FIELDS = 'Id, Flight_Number__c, Scheduled_Departure__c, Scheduled_Arrival__c, Seats_Total__c, Base_Fare__c, Origin_Airport__r.IATA__c, Destination_Airport__r.IATA__c, Airline__r.External_Id__c';
+  private static final String PUBLISH_FIELDS = 'Id, Flight_Number__c, Scheduled_Departure__c, Scheduled_Arrival__c, Seats_Total__c, Base_Fare__c, Aircraft__c, Origin_Airport__c, Origin_Airport__r.IATA__c, Destination_Airport__r.IATA__c, Airline__r.External_Id__c';
   private static final String ROUTE_LIST_FIELDS = 'Id, Flight_Number__c, Status__c, Gate__c, Terminal__c, Scheduled_Departure__c, Scheduled_Arrival__c, Base_Fare__c, Seats_Total__c, Seats_Available__c, External_Id__c, Origin_Airport__r.IATA__c, Destination_Airport__r.IATA__c, Airline__r.External_Id__c';
   private static final String LOCK_FIELDS = 'Id, Name, Flight_Number__c, Status__c, Scheduled_Departure__c, Seats_Total__c, Seats_Available__c, Base_Fare__c, External_Id__c, Aircraft__c, Aircraft__r.Economy_Seats__c, Aircraft__r.Business_Seats__c, Aircraft__r.First_Class_Seats__c';
 
