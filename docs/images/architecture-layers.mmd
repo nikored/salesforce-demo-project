@@ -1,0 +1,78 @@
+flowchart TB
+  subgraph Channels["Channels"]
+    LWC["LWC UI"]
+    REST["REST API\nBookingRestResource"]
+    FutureUX["Experience Cloud /\nTicket Sales App\n(planned)"]
+  end
+
+  subgraph Controllers["Controllers"]
+    CountryCtrl["CountryController"]
+    SchedCtrl["SchedulingController"]
+    RestRes["BookingRestResource"]
+  end
+
+  subgraph Services["Services"]
+    CountrySvc["CountryProfileService"]
+    FlightSvc["FlightSchedulingService"]
+    BookingSvc["BookingService"]
+    SeatSvc["SeatInventoryService"]
+  end
+
+  subgraph DataAccess["DAO"]
+    CountryDao["CountryProfileDao"]
+    AirportDaoN["AirportDao"]
+    FlightDaoN["FlightDao"]
+    BookingDaoN["BookingDao"]
+    TicketDaoN["TicketDao"]
+    AircraftDaoN["AircraftDao"]
+  end
+
+  subgraph Integration["Integration"]
+    RestClient["RestCountriesClient"]
+    SoapGw["SondaFlightsGateway"]
+    SessionStore["SessionTokenStore"]
+  end
+
+  subgraph Async["Async"]
+    FlightPub["FlightPublishQueueable"]
+    BookConf["BookingConfirmationQueueable"]
+    BookMod["BookingModificationQueueable"]
+    DraftExp["DraftExpirySchedulable"]
+  end
+
+  subgraph External["External systems"]
+    RestCountries["REST Countries API"]
+    SondaHub["SondaHub SOAP Flights"]
+  end
+
+  LWC --> CountryCtrl
+  LWC --> SchedCtrl
+  REST --> RestRes
+  FutureUX -.-> BookingSvc
+
+  CountryCtrl --> CountrySvc
+  SchedCtrl --> FlightSvc
+  RestRes --> BookingSvc
+  RestRes --> FlightSvc
+  RestRes --> CountrySvc
+
+  BookingSvc --> SeatSvc
+  BookingSvc --> BookingDaoN
+  BookingSvc --> TicketDaoN
+  BookingSvc --> FlightDaoN
+  SeatSvc --> FlightDaoN
+  SeatSvc --> TicketDaoN
+  FlightSvc --> AirportDaoN
+  FlightSvc --> FlightDaoN
+  FlightSvc --> SoapGw
+  CountrySvc --> CountryDao
+  CountrySvc --> RestClient
+
+  RestClient --> RestCountries
+  SoapGw --> SessionStore
+  SoapGw --> SondaHub
+
+  FlightSvc --> FlightPub
+  BookingSvc --> BookConf
+  BookingSvc --> BookMod
+  DraftExp --> BookConf

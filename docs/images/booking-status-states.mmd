@@ -1,0 +1,18 @@
+stateDiagram-v2
+  [*] --> Draft: channel draft intake planned
+  [*] --> Pending: createPendingBooking
+
+  Draft --> Cancelled: DraftExpiry or local cancel
+  Draft --> Pending: submit planned
+
+  Pending --> Confirmed: all tickets confirmed
+  Pending --> PartiallyFailed: mixed ticket outcomes
+  Pending --> Failed: all tickets failed / stale sweep
+  Pending --> Cancelled: local cancel before hub
+
+  Confirmed --> Cancelled: modification Cancel + hub UpdateBooking
+  PartiallyFailed --> Cancelled: modification Cancel
+
+  Confirmed --> Confirmed: changeCabin success
+  Failed --> [*]
+  Cancelled --> [*]

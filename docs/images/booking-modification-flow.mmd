@@ -1,0 +1,22 @@
+flowchart TD
+  Start["PATCH /bookings/{number}"] --> Parse["Parse action:\ncancel | changeCabin"]
+  Parse --> Replay{"Modification\nIdempotency-Key\nknown?"}
+  Replay -->|yes| ReplayResp["Return existing status\n200 or 202"]
+  Replay -->|no| Load["Load Booking__c"]
+  Load --> Action{action}
+
+  Action -->|cancel| StatusCheck{"Status?"}
+  StatusCheck -->|Draft / Pending| LocalCancel["Cancel locally\nrelease seats\n200"]
+  StatusCheck -->|Confirmed / Partially Failed| MarkCancel["Set Pending_Modification Cancel\npublish PE"]
+  StatusCheck -->|Cancelled / Failed| Conflict409["409 Conflict"]
+
+  Action -->|changeCabin| ConfirmedOnly{"Status == Confirmed?"}
+  ConfirmedOnly -->|no| ConflictCabin["409 Conflict"]
+  ConfirmedOnly -->|yes| AllocNew["Allocate new cabin seats\nstash Previous_Seat/Cabin"]
+  AllocNew --> MarkCabin["Set Pending_Modification ChangeCabin\npublish PE"]
+
+  MarkCancel --> ModPE["Booking_Modification_Requested__e"]
+  MarkCabin --> ModPE
+  ModPE --> ModQ["BookingModificationQueueable"]
+  ModQ --> SoapUpd["SOAP UpdateBooking"]
+  SoapUpd --> ClearPend["Clear Pending_Modification\napply local outcomes"]
