@@ -114,6 +114,31 @@ private class BookingRequestedTriggerHandlerTest {
   }
 
   /**
+   * Fires BookingRequestedTrigger via EventBus so the trigger itself gets
+   * coverage (handler tests call handle() directly). deliver() runs the
+   * trigger; stopTest() then runs the enqueued confirmation job.
+   */
+  @isTest
+  static void triggerDeliversPublishedEventToHandler() {
+    SagaFixture fixture = new SagaFixture(1);
+    Test.setMock(WebServiceMock.class, new SondaFlightsSoapMock());
+
+    Test.startTest();
+    EventBus.publish(
+      new Booking_Requested__e(Booking_Id__c = fixture.booking.Id)
+    );
+    Test.getEventBus().deliver();
+    Test.stopTest();
+
+    Booking__c booking = [
+      SELECT Status__c
+      FROM Booking__c
+      WHERE Id = :fixture.booking.Id
+    ];
+    Assert.areEqual('Confirmed', booking.Status__c);
+  }
+
+  /**
    * A Pending booking with allocated seats on a fresh flight. IATA / tail
    * numbers are unique per instance so bulk tests can build several fixtures
    * in one method.
