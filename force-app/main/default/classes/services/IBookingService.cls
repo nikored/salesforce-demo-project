@@ -15,4 +15,24 @@ public interface IBookingService {
     BookingRequestData request,
     String source
   );
+
+  /**
+   * Cancels a booking. Draft/Pending complete locally (200). Confirmed /
+   * Partially Failed enqueue Booking_Modification_Requested__e (202).
+   * Idempotency-Key replays the prior result.
+   */
+  BookingModificationResult cancelBooking(
+    String bookingNumber,
+    String idempotencyKey
+  );
+
+  /**
+   * Changes cabin on a Confirmed booking: allocates new seats locally then
+   * enqueues the modification saga for SondaHub UpdateBooking (202).
+   */
+  BookingModificationResult changeCabin(
+    String bookingNumber,
+    String cabin,
+    String idempotencyKey
+  );
 }

@@ -14,6 +14,10 @@ public class BookingStatusData {
   @AuraEnabled
   public Decimal totalFare;
   @AuraEnabled
+  public Id flightId;
+  @AuraEnabled
+  public String failureReason;
+  @AuraEnabled
   public List<TicketData> tickets;
 
   public static BookingStatusData fromRecord(Booking__c record) {
@@ -23,6 +27,7 @@ public class BookingStatusData {
     data.status = record.Status__c;
     data.source = record.Source__c;
     data.totalFare = record.Total_Fare__c;
+    data.failureReason = record.Failure_Reason__c;
     return data;
   }
 }

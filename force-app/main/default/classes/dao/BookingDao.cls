@@ -5,7 +5,7 @@
  * integration bookkeeping, not user edits (FlightDao convention).
  */
 public inherited sharing class BookingDao {
-  private static final String FIELDS = 'Id, Name, Status__c, Source__c, Total_Fare__c, Idempotency_Key__c, Booker__c, CreatedDate';
+  private static final String FIELDS = 'Id, Name, Status__c, Source__c, Total_Fare__c, Idempotency_Key__c, Modification_Idempotency_Key__c, Pending_Modification__c, Failure_Reason__c, Booker__c, CreatedDate';
 
   public Booking__c findById(Id recordId) {
     if (recordId == null) {
@@ -43,6 +43,22 @@ public inherited sharing class BookingDao {
       'SELECT ' +
         FIELDS +
         ' FROM Booking__c WHERE Idempotency_Key__c = :idempotencyKey WITH SYSTEM_MODE LIMIT 1'
+    );
+    return rows.isEmpty() ? null : rows[0];
+  }
+
+  /**
+   * PATCH Idempotency-Key replay: returns the booking that already accepted
+   * this modification key.
+   */
+  public Booking__c findByModificationIdempotencyKey(String idempotencyKey) {
+    if (String.isBlank(idempotencyKey)) {
+      return null;
+    }
+    List<Booking__c> rows = Database.query(
+      'SELECT ' +
+        FIELDS +
+        ' FROM Booking__c WHERE Modification_Idempotency_Key__c = :idempotencyKey WITH SYSTEM_MODE LIMIT 1'
     );
     return rows.isEmpty() ? null : rows[0];
   }

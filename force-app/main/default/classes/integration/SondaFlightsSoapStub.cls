@@ -6,7 +6,7 @@
  * Authored by hand in the exact conventions of a WSDL2Apex-generated stub
  * (element classes, `*_type_info` field metadata, WebServiceCallout.invoke)
  * for the operations SkyBridge consumes: ListAirports, ListAirlines,
- * ListFlights, CreateFlight and CreateBooking. It can be replaced by the
+ * ListFlights, CreateFlight, CreateBooking and UpdateBooking. It can be replaced by the
  * output of
  * Setup → Apex Classes → Generate from WSDL at any time; SondaFlightsGateway
  * is the only consumer, so only that class would need re-checking.
@@ -1183,6 +1183,42 @@ public class SondaFlightsSoapStub {
     private String[] field_order_type_info = new List<String>{ 'booking' };
   }
 
+  public class UpdateBooking_element {
+    public SondaFlightsSoapStub.Booking booking;
+    private String[] booking_type_info = new List<String>{
+      'booking',
+      'https://sondahub.com/soap/flights',
+      null,
+      '1',
+      '1',
+      'false'
+    };
+    private String[] apex_schema_type_info = new List<String>{
+      'https://sondahub.com/soap/flights',
+      'true',
+      'false'
+    };
+    private String[] field_order_type_info = new List<String>{ 'booking' };
+  }
+
+  public class UpdateBookingResponse_element {
+    public SondaFlightsSoapStub.Booking booking;
+    private String[] booking_type_info = new List<String>{
+      'booking',
+      'https://sondahub.com/soap/flights',
+      null,
+      '1',
+      '1',
+      'false'
+    };
+    private String[] apex_schema_type_info = new List<String>{
+      'https://sondahub.com/soap/flights',
+      'true',
+      'false'
+    };
+    private String[] field_order_type_info = new List<String>{ 'booking' };
+  }
+
   public SondaFlightsSoapStub.ListAirportsResponse_element ListAirports(
     SondaFlightsSoapStub.ListAirports_element request_x
   ) {
@@ -1297,6 +1333,30 @@ public class SondaFlightsSoapStub {
         'https://sondahub.com/soap/flights',
         'CreateBookingResponse',
         'SondaFlightsSoapStub.CreateBookingResponse_element'
+      }
+    );
+    response_x = response_map_x.get('response_x');
+    return response_x;
+  }
+
+  public SondaFlightsSoapStub.UpdateBookingResponse_element UpdateBooking(
+    SondaFlightsSoapStub.UpdateBooking_element request_x
+  ) {
+    SondaFlightsSoapStub.UpdateBookingResponse_element response_x;
+    Map<String, SondaFlightsSoapStub.UpdateBookingResponse_element> response_map_x = new Map<String, SondaFlightsSoapStub.UpdateBookingResponse_element>();
+    response_map_x.put('response_x', response_x);
+    WebServiceCallout.invoke(
+      this,
+      request_x,
+      response_map_x,
+      new List<String>{
+        endpoint_x,
+        '',
+        'https://sondahub.com/soap/flights',
+        'UpdateBooking',
+        'https://sondahub.com/soap/flights',
+        'UpdateBookingResponse',
+        'SondaFlightsSoapStub.UpdateBookingResponse_element'
       }
     );
     response_x = response_map_x.get('response_x');

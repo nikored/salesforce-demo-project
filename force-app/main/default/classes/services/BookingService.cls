@@ -1,16 +1,12 @@
 /**
- * Implements the booking intake of the saga: validate → allocate seats →
- * insert Pending records → fire Booking_Requested__e. The heavy lifting
- * (SondaHub confirmation) happens afterwards in
- * BookingConfirmationQueueable; this method never makes callouts, so the
- * REST endpoint can stay a thin, synchronous 202-Accepted (ProjectGoals
- * §5.1: fire a platform event and let a trigger bulkify the rest).
- *
- * Salesforce is the source of truth: the booking exists here as Pending
- * before any callout, and the confirmation only writes the hub's locator
- * and id back onto the ticket.
+ * Implements booking intake and modifications: create Pending → PE confirm;
+ * cancel / changeCabin → local work then Booking_Modification_Requested__e
+ * for hub sync when needed (ProjectGoals §5.1).
  */
 public with sharing class BookingService implements IBookingService {
+  public static final String ACTION_CANCEL = 'Cancel';
+  public static final String ACTION_CHANGE_CABIN = 'ChangeCabin';
+
   private final ISeatInventoryService seatService;
   private final BookingDao bookingDao;
   private final TicketDao ticketDao;
@@ -93,8 +89,255 @@ public with sharing class BookingService implements IBookingService {
     // Total_Fare__c is a roll-up summary that recalculates from the tickets
     // after commit; report the computed total to the caller directly.
     status.totalFare = farePerTicket * request.passengers.size();
+    status.flightId = request.flightId;
     status.tickets = new List<TicketData>();
     for (Ticket__c ticket : tickets) {
+      status.tickets.add(TicketData.fromRecord(ticket));
+    }
+    return status;
+  }
+
+  public BookingModificationResult cancelBooking(
+    String bookingNumber,
+    String idempotencyKey
+  ) {
+    BookingModificationResult replay = replayIfKnown(idempotencyKey);
+    if (replay != null) {
+      return replay;
+    }
+
+    Booking__c booking = requireBooking(bookingNumber);
+    if (booking.Status__c == 'Cancelled' || booking.Status__c == 'Failed') {
+      throw new ConflictException(
+        'Booking ' + bookingNumber + ' is already ' + booking.Status__c + '.'
+      );
+    }
+    if (String.isNotBlank(booking.Pending_Modification__c)) {
+      throw new ConflictException(
+        'Booking ' + bookingNumber + ' already has a pending modification.'
+      );
+    }
+
+    List<Ticket__c> tickets = ticketDao.findByBookingIds(
+      new Set<Id>{ booking.Id }
+    );
+
+    if (booking.Status__c == 'Draft' || booking.Status__c == 'Pending') {
+      cancelLocally(booking, tickets);
+      Booking__c refreshed = bookingDao.findById(booking.Id);
+      if (String.isNotBlank(idempotencyKey)) {
+        bookingDao.updateOutcomes(
+          new List<Booking__c>{
+            new Booking__c(
+              Id = booking.Id,
+              Modification_Idempotency_Key__c = idempotencyKey
+            )
+          }
+        );
+        refreshed = bookingDao.findById(booking.Id);
+      }
+      return BookingModificationResult.of(statusWithTickets(refreshed), false);
+    }
+
+    if (
+      booking.Status__c != 'Confirmed' &&
+      booking.Status__c != 'Partially Failed'
+    ) {
+      throw new ConflictException(
+        'Booking ' +
+          bookingNumber +
+          ' cannot be cancelled in status ' +
+          booking.Status__c +
+          '.'
+      );
+    }
+
+    bookingDao.updateOutcomes(
+      new List<Booking__c>{
+        new Booking__c(
+          Id = booking.Id,
+          Pending_Modification__c = ACTION_CANCEL,
+          Modification_Idempotency_Key__c = idempotencyKey
+        )
+      }
+    );
+    EventBus.publish(
+      new Booking_Modification_Requested__e(
+        Booking_Id__c = booking.Id,
+        Action__c = ACTION_CANCEL
+      )
+    );
+    return BookingModificationResult.of(
+      statusWithTickets(bookingDao.findById(booking.Id)),
+      true
+    );
+  }
+
+  public BookingModificationResult changeCabin(
+    String bookingNumber,
+    String cabin,
+    String idempotencyKey
+  ) {
+    BookingModificationResult replay = replayIfKnown(idempotencyKey);
+    if (replay != null) {
+      return replay;
+    }
+
+    if (
+      String.isBlank(cabin) ||
+      !Constants.CABIN_FARE_MULTIPLIERS.containsKey(cabin)
+    ) {
+      throw new ValidationException(
+        'cabin must be one of: ' + String.join(Constants.CABIN_ORDER, ', ')
+      );
+    }
+
+    Booking__c booking = requireBooking(bookingNumber);
+    if (booking.Status__c != 'Confirmed') {
+      throw new ConflictException(
+        'Cabin changes require a Confirmed booking; status is ' +
+          booking.Status__c +
+          '.'
+      );
+    }
+    if (String.isNotBlank(booking.Pending_Modification__c)) {
+      throw new ConflictException(
+        'Booking ' + bookingNumber + ' already has a pending modification.'
+      );
+    }
+
+    List<Ticket__c> tickets = ticketDao.findByBookingIds(
+      new Set<Id>{ booking.Id }
+    );
+    if (tickets.isEmpty()) {
+      throw new ValidationException('Booking has no tickets to update.');
+    }
+    for (Ticket__c ticket : tickets) {
+      if (ticket.Status__c != 'Confirmed') {
+        throw new ConflictException(
+          'All tickets must be Confirmed before a cabin change.'
+        );
+      }
+    }
+
+    Id flightId = tickets[0].Flight__c;
+    for (Ticket__c ticket : tickets) {
+      if (ticket.Flight__c != flightId) {
+        throw new ValidationException(
+          'Multi-flight bookings cannot change cabin via this API.'
+        );
+      }
+      if (ticket.Cabin__c == cabin) {
+        throw new ValidationException(
+          'Tickets are already in cabin ' + cabin + '.'
+        );
+      }
+    }
+
+    List<String> newSeats = seatService.allocateSeats(
+      flightId,
+      cabin,
+      tickets.size()
+    );
+    Flight__c flight = flightDao.findById(flightId);
+    Decimal farePerTicket = farePerTicket(flight, cabin);
+
+    List<Ticket__c> updates = new List<Ticket__c>();
+    for (Integer i = 0; i < tickets.size(); i++) {
+      Ticket__c ticket = tickets[i];
+      String newSeat = newSeats[i];
+      updates.add(
+        new Ticket__c(
+          Id = ticket.Id,
+          Previous_Seat__c = ticket.Seat__c,
+          Previous_Cabin__c = ticket.Cabin__c,
+          Seat__c = newSeat,
+          Cabin__c = cabin,
+          Fare__c = farePerTicket,
+          Flight_Seat_Key__c = flightId + '|' + newSeat
+        )
+      );
+    }
+    ticketDao.updateOutcomes(updates);
+    // Old seats are free again for occupancy; restore the counter.
+    seatService.releaseSeats(flightId, tickets.size());
+
+    bookingDao.updateOutcomes(
+      new List<Booking__c>{
+        new Booking__c(
+          Id = booking.Id,
+          Pending_Modification__c = ACTION_CHANGE_CABIN,
+          Modification_Idempotency_Key__c = idempotencyKey
+        )
+      }
+    );
+    EventBus.publish(
+      new Booking_Modification_Requested__e(
+        Booking_Id__c = booking.Id,
+        Action__c = ACTION_CHANGE_CABIN
+      )
+    );
+    return BookingModificationResult.of(
+      statusWithTickets(bookingDao.findById(booking.Id)),
+      true
+    );
+  }
+
+  private BookingModificationResult replayIfKnown(String idempotencyKey) {
+    if (String.isBlank(idempotencyKey)) {
+      return null;
+    }
+    Booking__c existing = bookingDao.findByModificationIdempotencyKey(
+      idempotencyKey
+    );
+    if (existing == null) {
+      return null;
+    }
+    Boolean asyncPending = String.isNotBlank(existing.Pending_Modification__c);
+    return BookingModificationResult.of(
+      statusWithTickets(existing),
+      asyncPending
+    );
+  }
+
+  private Booking__c requireBooking(String bookingNumber) {
+    if (String.isBlank(bookingNumber)) {
+      throw new ValidationException('bookingNumber is required.');
+    }
+    Booking__c booking = bookingDao.findByNumber(bookingNumber);
+    if (booking == null) {
+      throw new NotFoundException(
+        'No booking with number ' + bookingNumber + '.'
+      );
+    }
+    return booking;
+  }
+
+  private void cancelLocally(Booking__c booking, List<Ticket__c> tickets) {
+    bookingDao.updateOutcomes(
+      new List<Booking__c>{
+        new Booking__c(Id = booking.Id, Status__c = 'Cancelled')
+      }
+    );
+    ticketDao.releaseTickets(tickets, 'Cancelled');
+    Map<Id, Integer> countsByFlight = new Map<Id, Integer>();
+    for (Ticket__c ticket : tickets) {
+      Integer count = countsByFlight.containsKey(ticket.Flight__c)
+        ? countsByFlight.get(ticket.Flight__c)
+        : 0;
+      countsByFlight.put(ticket.Flight__c, count + 1);
+    }
+    for (Id flightId : countsByFlight.keySet()) {
+      seatService.releaseSeats(flightId, countsByFlight.get(flightId));
+    }
+  }
+
+  private BookingStatusData statusWithTickets(Booking__c booking) {
+    BookingStatusData status = BookingStatusData.fromRecord(booking);
+    status.tickets = new List<TicketData>();
+    for (
+      Ticket__c ticket : ticketDao.findByBookingIds(new Set<Id>{ booking.Id })
+    ) {
       status.tickets.add(TicketData.fromRecord(ticket));
     }
     return status;

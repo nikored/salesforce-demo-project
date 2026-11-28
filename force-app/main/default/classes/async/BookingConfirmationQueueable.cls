@@ -108,7 +108,7 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
     }
 
     ticketDao.updateOutcomes(outcomes);
-    writeBookingOutcomes(batch, failures.keySet());
+    writeBookingOutcomes(batch, failures);
     releaseFailedSeats(batch, failures.keySet());
     publishResultEvents(batch, failures);
     SondaFlightsGateway.flush();
@@ -138,8 +138,9 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
    */
   private void writeBookingOutcomes(
     List<Ticket__c> batch,
-    Set<Id> failedTicketIds
+    Map<Id, TicketFailure> failures
   ) {
+    Set<Id> failedTicketIds = failures.keySet();
     Map<Id, List<Ticket__c>> byBooking = new Map<Id, List<Ticket__c>>();
     for (Ticket__c ticket : batch) {
       if (!byBooking.containsKey(ticket.Booking__c)) {
@@ -151,15 +152,25 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
     for (Id bookingId : byBooking.keySet()) {
       List<Ticket__c> tickets = byBooking.get(bookingId);
       Integer failed = 0;
+      String failureReason;
       for (Ticket__c ticket : tickets) {
         if (failedTicketIds.contains(ticket.Id)) {
           failed++;
+          if (failureReason == null && failures.containsKey(ticket.Id)) {
+            failureReason = failures.get(ticket.Id).message;
+          }
         }
       }
       String status = failed == 0
         ? 'Confirmed'
         : (failed == tickets.size() ? 'Failed' : 'Partially Failed');
-      outcomes.add(new Booking__c(Id = bookingId, Status__c = status));
+      Booking__c outcome = new Booking__c(Id = bookingId, Status__c = status);
+      if (failed > 0 && String.isNotBlank(failureReason)) {
+        outcome.Failure_Reason__c = failureReason.abbreviate(1000);
+      } else if (failed == 0) {
+        outcome.Failure_Reason__c = null;
+      }
+      outcomes.add(outcome);
     }
     new BookingDao().updateOutcomes(outcomes);
   }
@@ -296,8 +307,8 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
    * Booking_Failed__e payload.
    */
   private class TicketFailure {
-    private final String code;
-    private final String message;
+    public final String code;
+    public final String message;
 
     private TicketFailure(Exception e) {
       this.code = e instanceof IntegrationException

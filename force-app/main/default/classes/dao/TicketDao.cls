@@ -4,8 +4,8 @@
  * system mode (integration bookkeeping, FlightDao convention).
  */
 public inherited sharing class TicketDao {
-  private static final String FIELDS = 'Id, Name, Booking__c, Flight__c, Passenger__c, Cabin__c, Seat__c, Fare__c, Bags__c, Locator__c, Status__c, External_Id__c, Flight_Seat_Key__c, Passenger_First_Name__c, Passenger_Last_Name__c, Flight__r.Flight_Number__c';
-  private static final String CONFIRM_FIELDS = 'Id, Booking__c, Flight__c, Cabin__c, Seat__c, Fare__c, Bags__c, Status__c, Locator__c, External_Id__c, Passenger_First_Name__c, Passenger_Last_Name__c, Flight__r.Flight_Number__c, Flight__r.External_Id__c, Booking__r.Name';
+  private static final String FIELDS = 'Id, Name, Booking__c, Flight__c, Passenger__c, Cabin__c, Seat__c, Fare__c, Bags__c, Locator__c, Status__c, External_Id__c, Flight_Seat_Key__c, Previous_Seat__c, Previous_Cabin__c, Passenger_First_Name__c, Passenger_Last_Name__c, Flight__r.Flight_Number__c';
+  private static final String CONFIRM_FIELDS = 'Id, Booking__c, Flight__c, Cabin__c, Seat__c, Fare__c, Bags__c, Status__c, Locator__c, External_Id__c, Previous_Seat__c, Previous_Cabin__c, Passenger_First_Name__c, Passenger_Last_Name__c, Flight__r.Flight_Number__c, Flight__r.External_Id__c, Booking__r.Name, Booking__r.Pending_Modification__c';
 
   public List<Ticket__c> findByBookingIds(Set<Id> bookingIds) {
     if (bookingIds == null || bookingIds.isEmpty()) {

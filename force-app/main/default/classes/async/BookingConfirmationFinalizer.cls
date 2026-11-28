@@ -55,13 +55,22 @@ public class BookingConfirmationFinalizer implements Finalizer {
 
     List<Booking__c> bookingOutcomes = new List<Booking__c>();
     List<Booking_Failed__e> events = new List<Booking_Failed__e>();
+    String reason = String.isNotBlank(message)
+      ? message.abbreviate(1000)
+      : 'The confirmation job crashed.';
     for (Id bookingId : failedBookingIds) {
-      bookingOutcomes.add(new Booking__c(Id = bookingId, Status__c = 'Failed'));
+      bookingOutcomes.add(
+        new Booking__c(
+          Id = bookingId,
+          Status__c = 'Failed',
+          Failure_Reason__c = reason
+        )
+      );
       events.add(
         new Booking_Failed__e(
           Booking_Id__c = bookingId,
           Error_Code__c = 'ConfirmationCrashed',
-          Error_Message__c = message
+          Error_Message__c = reason
         )
       );
     }
