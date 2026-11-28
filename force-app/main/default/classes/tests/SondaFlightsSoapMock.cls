@@ -11,6 +11,7 @@ public class SondaFlightsSoapMock implements WebServiceMock {
   public Boolean emptyLists = false;
   public String faultXml = '<ServiceFault><code>conflict</code><message>Flight already exists</message></ServiceFault>';
   public String faultOnFlightNumber;
+  public String faultOnSeat;
   public Long nextCreatedFlightId = 500;
   public Long fixedCreatedFlightId;
   public Map<String, String> lastInputHeaders;
@@ -67,6 +68,22 @@ public class SondaFlightsSoapMock implements WebServiceMock {
         'X-Sondahub-Session' => SESSION_TOKEN
       };
       response.put('response_x', buildCreateFlightResponse(request));
+      return;
+    }
+    if (request instanceof SondaFlightsSoapStub.CreateBooking_element) {
+      if (faultOnSeat != null) {
+        String seat = ((SondaFlightsSoapStub.CreateBooking_element) request)
+          .booking.seat;
+        if (seat == faultOnSeat) {
+          throw new CalloutException(
+            'Web service callout failed: SOAP Fault: ' + faultXml
+          );
+        }
+      }
+      soapStub.outputHttpHeaders_x = new Map<String, String>{
+        'X-Sondahub-Session' => SESSION_TOKEN
+      };
+      response.put('response_x', buildCreateBookingResponse(request));
       return;
     }
     throw new CalloutException('Unexpected request: ' + request);
@@ -174,6 +191,27 @@ public class SondaFlightsSoapMock implements WebServiceMock {
 
     SondaFlightsSoapStub.CreateFlightResponse_element response = new SondaFlightsSoapStub.CreateFlightResponse_element();
     response.flight = flight;
+    return response;
+  }
+
+  private static SondaFlightsSoapStub.CreateBookingResponse_element buildCreateBookingResponse(
+    Object request
+  ) {
+    SondaFlightsSoapStub.Booking requestBooking = ((SondaFlightsSoapStub.CreateBooking_element) request)
+      .booking;
+    SondaFlightsSoapStub.Booking booking = new SondaFlightsSoapStub.Booking();
+    booking.id = 9001;
+    booking.flight_id = requestBooking.flight_id;
+    booking.passenger = requestBooking.passenger;
+    booking.cabin = requestBooking.cabin;
+    booking.seat = requestBooking.seat;
+    booking.bags = requestBooking.bags;
+    booking.fare = requestBooking.fare;
+    booking.locator = 'A1B2C3';
+    booking.status = 'confirmed';
+
+    SondaFlightsSoapStub.CreateBookingResponse_element response = new SondaFlightsSoapStub.CreateBookingResponse_element();
+    response.booking = booking;
     return response;
   }
 }

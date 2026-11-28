@@ -9,6 +9,10 @@ public class StubFlightSoapGateway implements IFlightSoapGateway {
   public Map<String, List<FlightData>> flightsByRoute = new Map<String, List<FlightData>>();
   public FlightData createFlightRequest;
   public IntegrationException createFault;
+  public BookingData createBookingRequest;
+  public IntegrationException createBookingFault;
+  public Integer createBookingFaultAfter;
+  public Integer createBookingCalls = 0;
 
   public List<AirportData> listAirports(String countryIso2) {
     return airportsByCountry.containsKey(countryIso2)
@@ -36,6 +40,25 @@ public class StubFlightSoapGateway implements IFlightSoapGateway {
     }
     createFlightRequest = draft;
     draft.externalId = '9999';
+    return draft;
+  }
+
+  public BookingData createBooking(BookingData draft) {
+    createBookingCalls++;
+    if (createBookingFault != null) {
+      throw createBookingFault;
+    }
+    if (
+      createBookingFaultAfter != null &&
+      createBookingCalls > createBookingFaultAfter
+    ) {
+      throw new IntegrationException(
+        'SondaHub CreateBooking failed (conflict): seat no longer available'
+      );
+    }
+    createBookingRequest = draft;
+    draft.externalId = '7777';
+    draft.locator = 'X7K2P9';
     return draft;
   }
 }
