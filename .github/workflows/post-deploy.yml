@@ -1,0 +1,66 @@
+name: Post-deploy
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  post-deploy:
+    name: Run scripts/apex/post
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Salesforce CLI
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.local/share/sf
+          key: ${{ runner.os }}-sf-cli-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-sf-cli-
+
+      - name: Install Salesforce CLI
+        run: npm install -g @salesforce/cli
+
+      - name: Authenticate to Salesforce via JWT
+        env:
+          SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
+          SF_USERNAME: ${{ secrets.SF_USERNAME }}
+          SF_INSTANCE_URL: ${{ secrets.SF_INSTANCE_URL }}
+          SF_JWT_KEY: ${{ secrets.SF_JWT_KEY }}
+        run: |
+          printf '%s\n' "$SF_JWT_KEY" > server.key
+          chmod 600 server.key
+          sf org login jwt \
+            --client-id "$SF_CLIENT_ID" \
+            --jwt-key-file server.key \
+            --username "$SF_USERNAME" \
+            --instance-url "$SF_INSTANCE_URL" \
+            --alias target-org \
+            --set-default
+
+      - name: Run all scripts under scripts/apex/post
+        run: |
+          mapfile -t scripts < <(find scripts/apex/post -maxdepth 1 -type f -name '*.apex' | sort)
+          if [ ${#scripts[@]} -eq 0 ]; then
+            echo "No .apex scripts in scripts/apex/post"
+            exit 0
+          fi
+          for script in "${scripts[@]}"; do
+            echo "Running $script"
+            sf apex run --file "$script" --target-org target-org
+          done
+
+      - name: Clean up credentials
+        if: always()
+        run: |
+          rm -f server.key
+          sf org logout --target-org target-org --no-prompt || true

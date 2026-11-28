@@ -28,7 +28,7 @@ public class DraftExpirySchedulable implements Schedulable {
    * Idempotent post-deploy helper: aborts any prior SkyBridge draft-expiry
    * jobs, then schedules two hourly triggers (:00 and :30) for a 30-minute
    * cadence (ProjectGoals §5.6). Call from scripts/apex after deploy
-   * (see scheduleDraftExpiry.apex).
+   * (see scripts/apex/post/scheduleDraftExpiry.apex).
    *
    * @return Id of the :00 job (the :30 job is also registered).
    */

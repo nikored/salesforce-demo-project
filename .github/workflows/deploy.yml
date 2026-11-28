@@ -24,8 +24,14 @@ env:
   SGD_VERSION: latest
 
 jobs:
+  pre-deploy:
+    name: Pre-deploy
+    uses: ./.github/workflows/pre-deploy.yml
+    secrets: inherit
+
   deploy-delta:
     name: Deploy force-app delta
+    needs: pre-deploy
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Approval rules are configured under Settings > Environments > production.
@@ -127,3 +133,9 @@ jobs:
           rm -f server.key
           rm -rf ./delta
           sf org logout --target-org target-org --no-prompt || true
+
+  post-deploy:
+    name: Post-deploy
+    needs: deploy-delta
+    uses: ./.github/workflows/post-deploy.yml
+    secrets: inherit

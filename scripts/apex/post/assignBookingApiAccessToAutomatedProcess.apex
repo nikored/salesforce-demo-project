@@ -1,6 +1,6 @@
 // Post-deploy: grant Booking_API_Access (incl. SondaHub_ExtCred) to Automated
 // Process so Booking_Requested__e → BookingConfirmationQueueable callouts work.
-// sf apex run --file scripts/apex/assignBookingApiAccessToAutomatedProcess.apex -o dev_org
+// sf apex run --file scripts/apex/post/assignBookingApiAccessToAutomatedProcess.apex -o target-org
 PermissionSet ps = [
   SELECT Id
   FROM PermissionSet
