@@ -100,4 +100,53 @@ public class TestDataFactory {
       Base_Fare__c = 299
     );
   }
+
+  /**
+   * Aircraft with a typical two-cabin layout: 12 rows of Economy (72 seats)
+   * and 3 rows of Business (18 seats), no First.
+   */
+  public static Aircraft__c newAircraft() {
+    return newAircraft(null);
+  }
+
+  public static Aircraft__c newAircraft(Id homeAirportId) {
+    return new Aircraft__c(
+      Name = 'TEST-01',
+      Tail_Number__c = 'TEST-01',
+      Model__c = 'Test Jet',
+      Economy_Seats__c = 72,
+      Business_Seats__c = 18,
+      First_Class_Seats__c = 0,
+      Status__c = 'Active',
+      Home_Airport__c = homeAirportId
+    );
+  }
+
+  public static Booking__c newBooking(String source, String idempotencyKey) {
+    return new Booking__c(
+      Source__c = source,
+      Status__c = 'Pending',
+      Idempotency_Key__c = idempotencyKey
+    );
+  }
+
+  public static PassengerData newPassenger(String firstName, String lastName) {
+    PassengerData passenger = new PassengerData();
+    passenger.firstName = firstName;
+    passenger.lastName = lastName;
+    return passenger;
+  }
+
+  public static BookingRequestData newBookingRequest(
+    Id flightId,
+    String cabin,
+    List<PassengerData> passengers
+  ) {
+    BookingRequestData request = new BookingRequestData();
+    request.flightId = flightId;
+    request.cabin = cabin;
+    request.bags = 1;
+    request.passengers = passengers;
+    return request;
+  }
 }

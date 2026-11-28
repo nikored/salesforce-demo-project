@@ -6,8 +6,9 @@
  */
 public inherited sharing class FlightDao {
   private static final String FIELDS = 'Id, Name, Flight_Number__c, Status__c, Publish_Status__c, Scheduled_Departure__c, Scheduled_Arrival__c, Base_Fare__c, Seats_Total__c, Seats_Available__c, External_Id__c, Origin_Airport__c, Origin_Airport__r.IATA__c, Destination_Airport__c, Destination_Airport__r.IATA__c, Airline__c';
-  private static final String PUBLISH_FIELDS = 'Id, Flight_Number__c, Scheduled_Departure__c, Scheduled_Arrival__c, Seats_Total__c, Base_Fare__c, Origin_Airport__r.IATA__c, Destination_Airport__r.IATA__c, Airline__r.External_Id__c';
+  private static final String PUBLISH_FIELDS = 'Id, Flight_Number__c, Scheduled_Departure__c, Scheduled_Arrival__c, Seats_Total__c, Base_Fare__c, Aircraft__c, Origin_Airport__c, Origin_Airport__r.IATA__c, Destination_Airport__r.IATA__c, Airline__r.External_Id__c';
   private static final String ROUTE_LIST_FIELDS = 'Id, Flight_Number__c, Status__c, Gate__c, Terminal__c, Scheduled_Departure__c, Scheduled_Arrival__c, Base_Fare__c, Seats_Total__c, Seats_Available__c, External_Id__c, Origin_Airport__r.IATA__c, Destination_Airport__r.IATA__c, Airline__r.External_Id__c';
+  private static final String LOCK_FIELDS = 'Id, Name, Flight_Number__c, Status__c, Scheduled_Departure__c, Seats_Total__c, Seats_Available__c, Base_Fare__c, External_Id__c, Aircraft__c, Aircraft__r.Economy_Seats__c, Aircraft__r.Business_Seats__c, Aircraft__r.First_Class_Seats__c';
 
   public Flight__c findById(Id recordId) {
     if (recordId == null) {
@@ -66,6 +67,53 @@ public inherited sharing class FlightDao {
         ' AND Destination_Airport__r.IATA__c = :destinationIata' +
         ' WITH SYSTEM_MODE ORDER BY Scheduled_Departure__c ASC'
     );
+  }
+
+  /**
+   * Locks the flight row for seat allocation (SELECT … FOR UPDATE). User
+   * mode: the caller must be allowed to see the flight to book it. The lock
+   * serializes concurrent bookings so two agents (or an agent and a portal
+   * customer) cannot take the last seat at once (ProjectGoals §5.6).
+   */
+  public Flight__c lockById(Id recordId) {
+    if (recordId == null) {
+      return null;
+    }
+    List<Flight__c> rows = Database.query(
+      'SELECT ' +
+        LOCK_FIELDS +
+        ' FROM Flight__c WHERE Id = :recordId WITH USER_MODE LIMIT 1 FOR UPDATE'
+    );
+    return rows.isEmpty() ? null : rows[0];
+  }
+
+  /**
+   * Same lock for automation (queueable outcome release, expiry sweeper):
+   * the async user has no FLS grant, and seat counters are integration
+   * bookkeeping rather than user edits.
+   */
+  public Flight__c lockByIdForAutomation(Id recordId) {
+    if (recordId == null) {
+      return null;
+    }
+    List<Flight__c> rows = Database.query(
+      'SELECT ' +
+        LOCK_FIELDS +
+        ' FROM Flight__c WHERE Id = :recordId WITH SYSTEM_MODE LIMIT 1 FOR UPDATE'
+    );
+    return rows.isEmpty() ? null : rows[0];
+  }
+
+  /**
+   * Writes the seat counter on a row the caller already holds FOR UPDATE.
+   * The Seats_Available__c delta was computed by SeatInventoryService.
+   */
+  public void updateSeatCount(Flight__c record) {
+    Database.update(record, AccessLevel.USER_MODE);
+  }
+
+  public void updateSeatCountForAutomation(Flight__c record) {
+    Database.update(record, AccessLevel.SYSTEM_MODE);
   }
 
   /**

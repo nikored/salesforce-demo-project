@@ -24,4 +24,12 @@ public interface IFlightSoapGateway {
    * session token, which the implementation stores and replays transparently.
    */
   FlightData createFlight(FlightData draft);
+
+  /**
+   * Creates one booking (one passenger seat) on the hub. One call per
+   * Ticket__c: the ticket is 1:1 with a SondaHub booking (ProjectGoals §2).
+   * Salesforce remains the source of truth — the locator and hub id are
+   * written back onto the ticket after the call.
+   */
+  BookingData createBooking(BookingData draft);
 }

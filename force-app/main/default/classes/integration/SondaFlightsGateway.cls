@@ -141,6 +141,29 @@ public inherited sharing class SondaFlightsGateway implements IFlightSoapGateway
     return toFlightData(response.flight);
   }
 
+  public BookingData createBooking(BookingData draft) {
+    SondaFlightsSoapStub.CreateBooking_element request = new SondaFlightsSoapStub.CreateBooking_element();
+    request.booking = toStubBooking(draft);
+
+    String correlationId = newCorrelationId();
+    SondaFlightsSoapStub.CreateBookingResponse_element response = (SondaFlightsSoapStub.CreateBookingResponse_element) call(
+      'CreateBooking',
+      newStub(),
+      request,
+      SondaFlightsSoapStub.CreateBookingResponse_element.class,
+      JSON.serialize(draft),
+      correlationId,
+      true
+    );
+
+    if (response == null || response.booking == null) {
+      throw new IntegrationException(
+        'SondaHub CreateBooking returned an empty response.'
+      );
+    }
+    return toBookingData(response.booking);
+  }
+
   /**
    * Wraps WebServiceCallout.invoke with fault translation, session-token
    * handling and audit logging. The stub instance is passed in so tests can
@@ -227,6 +250,11 @@ public inherited sharing class SondaFlightsGateway implements IFlightSoapGateway
     if (operation == 'CreateFlight') {
       return stub.CreateFlight(
         (SondaFlightsSoapStub.CreateFlight_element) request
+      );
+    }
+    if (operation == 'CreateBooking') {
+      return stub.CreateBooking(
+        (SondaFlightsSoapStub.CreateBooking_element) request
       );
     }
     throw new IntegrationException('Unknown operation: ' + operation);
@@ -447,5 +475,45 @@ public inherited sharing class SondaFlightsGateway implements IFlightSoapGateway
     }
     flight.base_fare = src.baseFare != null ? src.baseFare.doubleValue() : null;
     return flight;
+  }
+
+  private static BookingData toBookingData(SondaFlightsSoapStub.Booking src) {
+    BookingData data = new BookingData();
+    data.externalId = src.id != null ? String.valueOf(src.id) : null;
+    data.sondaFlightId = src.flight_id != null
+      ? String.valueOf(src.flight_id)
+      : null;
+    data.cabin = src.cabin;
+    data.seat = src.seat;
+    data.bags = src.bags != null ? src.bags.intValue() : null;
+    data.fare = src.fare != null ? Decimal.valueOf(src.fare) : null;
+    data.locator = src.locator;
+    data.status = src.status;
+    return data;
+  }
+
+  /**
+   * The passenger travels as JSON text inside the SOAP string field, per the
+   * upstream contract (ProjectGoals §5.3). Cabins are Economy / Business /
+   * First only — the hub's `premium` cabin is never sent (§5.6).
+   */
+  private static SondaFlightsSoapStub.Booking toStubBooking(BookingData src) {
+    SondaFlightsSoapStub.Booking booking = new SondaFlightsSoapStub.Booking();
+    booking.flight_id = String.isNotBlank(src.sondaFlightId)
+      ? Long.valueOf(src.sondaFlightId)
+      : null;
+    booking.passenger = JSON.serialize(
+      new Map<String, String>{
+        'first_name' => src.firstName,
+        'last_name' => src.lastName
+      }
+    );
+    booking.cabin = src.cabin;
+    booking.seat = src.seat;
+    if (src.bags != null) {
+      booking.bags = src.bags;
+    }
+    booking.fare = src.fare != null ? src.fare.doubleValue() : null;
+    return booking;
   }
 }

@@ -157,6 +157,78 @@ private class SondaFlightsGatewayTest {
     );
   }
 
+  @isTest
+  static void createBooking_mapsLocatorAndReplaysSessionToken() {
+    SondaFlightsSoapMock mock = new SondaFlightsSoapMock();
+    Test.setMock(WebServiceMock.class, mock);
+    SondaFlightsGateway gateway = newGateway();
+
+    Test.startTest();
+    BookingData created = gateway.createBooking(newBookingDraft());
+    SondaFlightsGateway.flush();
+    Test.stopTest();
+
+    Assert.areEqual('9001', created.externalId);
+    Assert.areEqual('A1B2C3', created.locator);
+    Assert.areEqual('confirmed', created.status);
+    Assert.areEqual(
+      'seeded-token',
+      mock.lastInputHeaders.get('X-Sondahub-Session'),
+      'The stored token must be sent back on writes'
+    );
+    Assert.areEqual(
+      SondaFlightsSoapMock.SESSION_TOKEN,
+      new SessionTokenStore().getToken(SessionTokenStore.PROVIDER_SONDAHUB),
+      'The newest token from the response must be stored'
+    );
+
+    List<Integration_Log__c> logs = [
+      SELECT Status__c
+      FROM Integration_Log__c
+      WHERE Operation__c = 'CreateBooking'
+    ];
+    Assert.areEqual(1, logs.size());
+    Assert.areEqual('Success', logs[0].Status__c);
+  }
+
+  @isTest
+  static void createBooking_faultTranslatesToIntegrationException() {
+    SondaFlightsSoapMock mock = new SondaFlightsSoapMock();
+    mock.faultMode = true;
+    Test.setMock(WebServiceMock.class, mock);
+
+    IntegrationException caught;
+    Test.startTest();
+    try {
+      newGateway().createBooking(newBookingDraft());
+    } catch (IntegrationException e) {
+      caught = e;
+    }
+    SondaFlightsGateway.flush();
+    Test.stopTest();
+
+    Assert.isNotNull(caught, 'Expected an IntegrationException');
+    List<Integration_Log__c> logs = [
+      SELECT Status__c, Fault_Code__c
+      FROM Integration_Log__c
+      WHERE Operation__c = 'CreateBooking'
+    ];
+    Assert.areEqual(1, logs.size());
+    Assert.areEqual('Failed', logs[0].Status__c);
+  }
+
+  private static BookingData newBookingDraft() {
+    BookingData draft = new BookingData();
+    draft.sondaFlightId = '101';
+    draft.cabin = 'Economy';
+    draft.seat = '12A';
+    draft.bags = 1;
+    draft.fare = 450;
+    draft.firstName = 'Ada';
+    draft.lastName = 'Lovelace';
+    return draft;
+  }
+
   private static FlightData newDraft() {
     FlightData draft = new FlightData();
     draft.flightNumber = 'SB1001';

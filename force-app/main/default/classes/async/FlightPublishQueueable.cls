@@ -39,6 +39,16 @@ public class FlightPublishQueueable implements Queueable, Database.AllowsCallout
   public void execute(QueueableContext context) {
     FlightDao flightDao = new FlightDao();
     List<Flight__c> pending = flightDao.findPendingForPublish(CHUNK_SIZE);
+    // BACKLOG: re-enable origin-home aircraft pre-check before callouts.
+    // Set<Id> originsNeedingAircraft = new Set<Id>();
+    // for (Flight__c flight : pending) {
+    //   if (flight.Aircraft__c == null && flight.Origin_Airport__c != null) {
+    //     originsNeedingAircraft.add(flight.Origin_Airport__c);
+    //   }
+    // }
+    // Set<Id> originsWithAircraft = homeAirportsWithActiveAircraft(
+    //   originsNeedingAircraft
+    // );
 
     SondaFlightsGateway gateway = new SondaFlightsGateway();
     List<Flight__c> outcomes = new List<Flight__c>();
@@ -54,14 +64,24 @@ public class FlightPublishQueueable implements Queueable, Database.AllowsCallout
   }
 
   /**
-   * Publishes one flight; any failure (SOAP fault, missing airline id) is
+   * Publishes one flight; any failure (SOAP fault or missing airline id) is
    * captured as a Failed outcome instead of breaking the batch.
+   * BACKLOG: restore the origin-home aircraft pre-check (before callout) so a
+   * blocked publish does not leave a SondaHub orphan — see Backlog.md.
    */
   private static Flight__c publishOne(
     SondaFlightsGateway gateway,
     Flight__c flight
   ) {
     try {
+      // BACKLOG: re-enable — fail without callout when no origin-home aircraft.
+      // if (
+      //   flight.Aircraft__c == null &&
+      //   (flight.Origin_Airport__c == null ||
+      //   !originsWithAircraft.contains(flight.Origin_Airport__c))
+      // ) {
+      //   return new Flight__c(Id = flight.Id, Publish_Status__c = 'Failed');
+      // }
       FlightData created = gateway.createFlight(toDraft(flight));
       return new Flight__c(
         Id = flight.Id,
@@ -72,6 +92,18 @@ public class FlightPublishQueueable implements Queueable, Database.AllowsCallout
       return new Flight__c(Id = flight.Id, Publish_Status__c = 'Failed');
     }
   }
+
+  // BACKLOG: re-enable with the origin-home aircraft pre-check above.
+  // private static Set<Id> homeAirportsWithActiveAircraft(Set<Id> airportIds) {
+  //   Set<Id> withAircraft = new Set<Id>();
+  //   for (
+  //     Aircraft__c aircraft : new AircraftDao()
+  //       .findActiveByHomeAirports(airportIds)
+  //   ) {
+  //     withAircraft.add(aircraft.Home_Airport__c);
+  //   }
+  //   return withAircraft;
+  // }
 
   /**
    * SondaHub is a mock service whose created-record ids reset with the seed,

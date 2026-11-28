@@ -6,7 +6,8 @@
  * Authored by hand in the exact conventions of a WSDL2Apex-generated stub
  * (element classes, `*_type_info` field metadata, WebServiceCallout.invoke)
  * for the operations SkyBridge consumes: ListAirports, ListAirlines,
- * ListFlights and CreateFlight. It can be replaced by the output of
+ * ListFlights, CreateFlight and CreateBooking. It can be replaced by the
+ * output of
  * Setup → Apex Classes → Generate from WSDL at any time; SondaFlightsGateway
  * is the only consumer, so only that class would need re-checking.
  *
@@ -990,6 +991,126 @@ public class SondaFlightsSoapStub {
     };
   }
 
+  public class Booking {
+    public Long id;
+    public Datetime created_at;
+    public Datetime updated_at;
+    public Long flight_id;
+    public String passenger;
+    public String cabin;
+    public String seat;
+    public Long bags;
+    public Double fare;
+    public String locator;
+    public String status;
+    private String[] id_type_info = new List<String>{
+      'id',
+      'https://sondahub.com/soap/flights',
+      null,
+      '0',
+      '1',
+      'false'
+    };
+    private String[] created_at_type_info = new List<String>{
+      'created_at',
+      'https://sondahub.com/soap/flights',
+      null,
+      '0',
+      '1',
+      'true'
+    };
+    private String[] updated_at_type_info = new List<String>{
+      'updated_at',
+      'https://sondahub.com/soap/flights',
+      null,
+      '0',
+      '1',
+      'true'
+    };
+    private String[] flight_id_type_info = new List<String>{
+      'flight_id',
+      'https://sondahub.com/soap/flights',
+      null,
+      '0',
+      '1',
+      'true'
+    };
+    private String[] passenger_type_info = new List<String>{
+      'passenger',
+      'https://sondahub.com/soap/flights',
+      null,
+      '0',
+      '1',
+      'true'
+    };
+    private String[] cabin_type_info = new List<String>{
+      'cabin',
+      'https://sondahub.com/soap/flights',
+      null,
+      '0',
+      '1',
+      'true'
+    };
+    private String[] seat_type_info = new List<String>{
+      'seat',
+      'https://sondahub.com/soap/flights',
+      null,
+      '0',
+      '1',
+      'true'
+    };
+    private String[] bags_type_info = new List<String>{
+      'bags',
+      'https://sondahub.com/soap/flights',
+      null,
+      '0',
+      '1',
+      'true'
+    };
+    private String[] fare_type_info = new List<String>{
+      'fare',
+      'https://sondahub.com/soap/flights',
+      null,
+      '0',
+      '1',
+      'true'
+    };
+    private String[] locator_type_info = new List<String>{
+      'locator',
+      'https://sondahub.com/soap/flights',
+      null,
+      '0',
+      '1',
+      'true'
+    };
+    private String[] status_type_info = new List<String>{
+      'status',
+      'https://sondahub.com/soap/flights',
+      null,
+      '0',
+      '1',
+      'true'
+    };
+    private String[] apex_schema_type_info = new List<String>{
+      'https://sondahub.com/soap/flights',
+      'true',
+      'false'
+    };
+    private String[] field_order_type_info = new List<String>{
+      'id',
+      'created_at',
+      'updated_at',
+      'flight_id',
+      'passenger',
+      'cabin',
+      'seat',
+      'bags',
+      'fare',
+      'locator',
+      'status'
+    };
+  }
+
   public class CreateFlight_element {
     public SondaFlightsSoapStub.Flight flight;
     private String[] flight_type_info = new List<String>{
@@ -1024,6 +1145,42 @@ public class SondaFlightsSoapStub {
       'false'
     };
     private String[] field_order_type_info = new List<String>{ 'flight' };
+  }
+
+  public class CreateBooking_element {
+    public SondaFlightsSoapStub.Booking booking;
+    private String[] booking_type_info = new List<String>{
+      'booking',
+      'https://sondahub.com/soap/flights',
+      null,
+      '1',
+      '1',
+      'false'
+    };
+    private String[] apex_schema_type_info = new List<String>{
+      'https://sondahub.com/soap/flights',
+      'true',
+      'false'
+    };
+    private String[] field_order_type_info = new List<String>{ 'booking' };
+  }
+
+  public class CreateBookingResponse_element {
+    public SondaFlightsSoapStub.Booking booking;
+    private String[] booking_type_info = new List<String>{
+      'booking',
+      'https://sondahub.com/soap/flights',
+      null,
+      '1',
+      '1',
+      'false'
+    };
+    private String[] apex_schema_type_info = new List<String>{
+      'https://sondahub.com/soap/flights',
+      'true',
+      'false'
+    };
+    private String[] field_order_type_info = new List<String>{ 'booking' };
   }
 
   public SondaFlightsSoapStub.ListAirportsResponse_element ListAirports(
@@ -1116,6 +1273,30 @@ public class SondaFlightsSoapStub {
         'https://sondahub.com/soap/flights',
         'CreateFlightResponse',
         'SondaFlightsSoapStub.CreateFlightResponse_element'
+      }
+    );
+    response_x = response_map_x.get('response_x');
+    return response_x;
+  }
+
+  public SondaFlightsSoapStub.CreateBookingResponse_element CreateBooking(
+    SondaFlightsSoapStub.CreateBooking_element request_x
+  ) {
+    SondaFlightsSoapStub.CreateBookingResponse_element response_x;
+    Map<String, SondaFlightsSoapStub.CreateBookingResponse_element> response_map_x = new Map<String, SondaFlightsSoapStub.CreateBookingResponse_element>();
+    response_map_x.put('response_x', response_x);
+    WebServiceCallout.invoke(
+      this,
+      request_x,
+      response_map_x,
+      new List<String>{
+        endpoint_x,
+        '',
+        'https://sondahub.com/soap/flights',
+        'CreateBooking',
+        'https://sondahub.com/soap/flights',
+        'CreateBookingResponse',
+        'SondaFlightsSoapStub.CreateBookingResponse_element'
       }
     );
     response_x = response_map_x.get('response_x');

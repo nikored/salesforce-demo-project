@@ -83,6 +83,7 @@ private class FlightSchedulingServiceTest {
     Airport__c yyz = TestDataFactory.newAirport('YYZ', 'Toronto Pearson');
     Airport__c jfk = TestDataFactory.newAirport('JFK', 'John F Kennedy');
     insert new List<Airport__c>{ eze, yyz, jfk };
+    insert TestDataFactory.newAircraft(eze.Id);
 
     Flight__c published = TestDataFactory.newFlight(eze, yyz);
     published.Flight_Number__c = 'SB2002';
@@ -141,6 +142,7 @@ private class FlightSchedulingServiceTest {
     Airport__c eze = TestDataFactory.newAirport('EZE', 'Ministro Pistarini');
     Airport__c yyz = TestDataFactory.newAirport('YYZ', 'Toronto Pearson');
     insert new List<Airport__c>{ eze, yyz };
+    insert TestDataFactory.newAircraft(eze.Id);
 
     Flight__c published = TestDataFactory.newFlight(eze, yyz);
     published.Publish_Status__c = 'Published';
@@ -180,6 +182,7 @@ private class FlightSchedulingServiceTest {
     Airport__c eze = TestDataFactory.newAirport('EZE', 'Ministro Pistarini');
     Airport__c yyz = TestDataFactory.newAirport('YYZ', 'Toronto Pearson');
     insert new List<Airport__c>{ eze, yyz };
+    insert TestDataFactory.newAircraft(eze.Id);
 
     Flight__c published = TestDataFactory.newFlight(eze, yyz);
     published.Publish_Status__c = 'Published';

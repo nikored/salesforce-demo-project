@@ -37,6 +37,7 @@ $RECYCLE.BIN/
 # Salesforce Analyzer results
 sca-results.csv
 sfca_results.json
+sfca_*.json
 
 # Local environment variables
 .env

@@ -6,6 +6,8 @@ coverage/
 _AgentDocs/
 package-lock.json
 README.md
+# Salesforce metadata XML — leave formatting to the platform / SFDX tooling.
+**/*-meta.xml
 # Prettier's HTML formatter quotes LWC template bindings (lwc:if="{x}"), which
 # is invalid LWC syntax — keep component templates out of its reach.
 force-app/**/lwc/**/*.html
