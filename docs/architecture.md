@@ -16,24 +16,24 @@ Salesforce is the planning and CRM system of record for flights, bookings, and t
 
 ### Node Descriptions
 
-| Node ID                                           | Label                           | Description                                                                                               |
-| ------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `LWC`                                             | LWC UI                          | Dispatcher Lightning components under `force-app/main/default/lwc/` (flight scheduler, country explorer). |
-| `REST`                                            | REST API                        | Apex REST router `BookingRestResource` at `/skybridge/v1/*`.                                              |
-| `FutureUX`                                        | Experience ticket buys / FSM sales | Planned UX: Experience `buyTicketsWizard` + FSM `ticketSalesConsole` (same `BookingService`).              |
-| `CountryCtrl`                                     | CountryController               | `@AuraEnabled` controller for country search, profile load, and resync.                                   |
-| `SchedCtrl`                                       | SchedulingController            | `@AuraEnabled` controller for route check, schedule, and publish status.                                  |
-| `RestRes`                                         | BookingRestResource             | HTTP verb router for bookings, flights, and countries.                                                    |
-| `CountrySvc`                                      | CountryProfileService           | Cache-first country lookups with 30-day TTL and stale fallback.                                           |
-| `FlightSvc`                                       | FlightSchedulingService         | Route check against SondaHub and local `Flight__c` insert + publish enqueue.                              |
-| `BookingSvc`                                      | BookingService                  | Pending booking intake, cancel, change cabin; publishes platform events.                                  |
-| `SeatSvc`                                         | SeatInventoryService            | FOR UPDATE seat allocation from aircraft cabin maps.                                                      |
-| `CountryDao` … `AircraftDaoN`                     | DAO layer                       | All SOQL/DML for custom objects; no business rules.                                                       |
-| `RestClient`                                      | RestCountriesClient             | HTTP client for REST Countries Named Credential.                                                          |
-| `SoapGw`                                          | SondaFlightsGateway             | Sole consumer of the SOAP stub; session token + audit logs.                                               |
-| `SessionStore`                                    | SessionTokenStore               | Singleton persistence of SondaHub session token in `Integration_Session__c`.                              |
-| `FlightPub` / `BookConf` / `BookMod` / `DraftExp` | Async workers                   | Queueables and schedulable for publish, confirm, modify, recovery.                                        |
-| `RestCountries` / `SondaHub`                      | External systems                | Public demo APIs consumed by the org.                                                                     |
+| Node ID                                           | Label                              | Description                                                                                               |
+| ------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `LWC`                                             | LWC UI                             | Dispatcher Lightning components under `force-app/main/default/lwc/` (flight scheduler, country explorer). |
+| `REST`                                            | REST API                           | Apex REST router `BookingRestResource` at `/skybridge/v1/*`.                                              |
+| `FutureUX`                                        | Experience ticket buys / FSM sales | Planned UX: Experience `buyTicketsWizard` + FSM `ticketSalesConsole` (same `BookingService`).             |
+| `CountryCtrl`                                     | CountryController                  | `@AuraEnabled` controller for country search, profile load, and resync.                                   |
+| `SchedCtrl`                                       | SchedulingController               | `@AuraEnabled` controller for route check, schedule, and publish status.                                  |
+| `RestRes`                                         | BookingRestResource                | HTTP verb router for bookings, flights, and countries.                                                    |
+| `CountrySvc`                                      | CountryProfileService              | Cache-first country lookups with 30-day TTL and stale fallback.                                           |
+| `FlightSvc`                                       | FlightSchedulingService            | Route check against SondaHub and local `Flight__c` insert + publish enqueue.                              |
+| `BookingSvc`                                      | BookingService                     | Pending booking intake, cancel, change cabin; publishes platform events.                                  |
+| `SeatSvc`                                         | SeatInventoryService               | FOR UPDATE seat allocation from aircraft cabin maps.                                                      |
+| `CountryDao` … `AircraftDaoN`                     | DAO layer                          | All SOQL/DML for custom objects; no business rules.                                                       |
+| `RestClient`                                      | RestCountriesClient                | HTTP client for REST Countries Named Credential.                                                          |
+| `SoapGw`                                          | SondaFlightsGateway                | Sole consumer of the SOAP stub; session token + audit logs.                                               |
+| `SessionStore`                                    | SessionTokenStore                  | Singleton persistence of SondaHub session token in `Integration_Session__c`.                              |
+| `FlightPub` / `BookConf` / `BookMod` / `DraftExp` | Async workers                      | Queueables and schedulable for publish, confirm, modify, recovery.                                        |
+| `RestCountries` / `SondaHub`                      | External systems                   | Public demo APIs consumed by the org.                                                                     |
 
 ## Package layout
 
