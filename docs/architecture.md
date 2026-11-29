@@ -20,7 +20,7 @@ Salesforce is the planning and CRM system of record for flights, bookings, and t
 | ------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `LWC`                                             | LWC UI                          | Dispatcher Lightning components under `force-app/main/default/lwc/` (flight scheduler, country explorer). |
 | `REST`                                            | REST API                        | Apex REST router `BookingRestResource` at `/skybridge/v1/*`.                                              |
-| `FutureUX`                                        | Experience Cloud / Ticket Sales | Planned booking channels that will call the same `BookingService`.                                        |
+| `FutureUX`                                        | Experience ticket buys / FSM sales | Planned UX: Experience `buyTicketsWizard` + FSM `ticketSalesConsole` (same `BookingService`).              |
 | `CountryCtrl`                                     | CountryController               | `@AuraEnabled` controller for country search, profile load, and resync.                                   |
 | `SchedCtrl`                                       | SchedulingController            | `@AuraEnabled` controller for route check, schedule, and publish status.                                  |
 | `RestRes`                                         | BookingRestResource             | HTTP verb router for bookings, flights, and countries.                                                    |
@@ -89,5 +89,5 @@ force-app/main/default/
 
 ## Notes
 
-- Experience Cloud self-service and the employee Ticket Sales Lightning app are planned; they are expected to reuse `BookingService` without duplicating seat or saga logic.
+- Experience Cloud ticket buys (`buyTicketsWizard`) and Flight Schedule Manager employee ticket sales (`ticketSalesConsole`) are planned; both reuse `BookingService` without duplicating seat or saga logic. Flight booking stays in FSM (`flightScheduler`) — there is no separate Ticket Sales app.
 - Custom metadata types `Integration_Setting__mdt` / `Crew_Rule__mdt` are designed but not yet in source.

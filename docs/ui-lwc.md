@@ -6,7 +6,7 @@
 
 ## Overview
 
-The shipping UI is the **Flight Schedule Manager** Lightning app for dispatchers. It hosts a Home FlexiPage with the flight scheduler (middle) and country explorer (left). Experience Cloud booking wizards and an employee Ticket Sales console are planned and will share Apex services.
+The shipping UI is the **Flight Schedule Manager** Lightning app (flight booking + employee ticket sales). It hosts a Home FlexiPage with the flight scheduler (middle) and country explorer (left). Planned next: Experience Cloud ticket buys (`buyTicketsWizard`) and FSM `ticketSalesConsole` — both call the shared `BookingService`.
 
 ## Component tree
 
@@ -51,5 +51,5 @@ Each LWC under `lwc/*/__tests__/` is covered by `sfdx-lwc-jest` (`npm run test:u
 
 ## Notes
 
-- Guest Experience Cloud access for public flight/country reads is a future security design item; booking requires authenticated users.
-- Planned: `bookFlightWizard` (Experience) and `ticketSalesConsole` (employee app) on shared `BookingService`.
+- Guest Experience Cloud access for public flight/country reads is a future security design item; ticket purchase requires authenticated users.
+- Planned: `buyTicketsWizard` (Experience — ticket buys only) and `ticketSalesConsole` (inside Flight Schedule Manager) on shared `BookingService`.
