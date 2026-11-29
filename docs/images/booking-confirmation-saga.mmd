@@ -1,0 +1,32 @@
+sequenceDiagram
+  autonumber
+  participant Client as API Client
+  participant REST as BookingRestResource
+  participant BS as BookingService
+  participant Seat as SeatInventoryService
+  participant DAO as BookingDao / TicketDao
+  participant PE as Booking_Requested__e
+  participant Trig as BookingRequestedTrigger
+  participant Q as BookingConfirmationQueueable
+  participant GW as SondaFlightsGateway
+  participant Hub as SondaHub SOAP
+  participant Fin as BookingConfirmationFinalizer
+
+  Client->>REST: POST /bookings + Idempotency-Key
+  REST->>BS: createPendingBooking
+  BS->>Seat: allocateSeats FOR UPDATE
+  Seat-->>BS: seat codes
+  BS->>DAO: insert Booking Pending + Tickets
+  BS->>PE: publish Booking_Requested__e
+  REST-->>Client: 202 + statusUrl
+
+  PE->>Trig: after insert
+  Trig->>Q: enqueue bookingIds
+  Q->>GW: createBooking per ticket
+  GW->>Hub: CreateBooking SOAP
+  Hub-->>GW: locator + external id
+  GW-->>Q: BookingData
+  Q->>DAO: bulk update ticket outcomes
+  Q->>PE: Booking_Confirmed__e / Failed__e
+  Q->>Fin: attachFinalizer
+  Note over Fin: On failure release seats and mark Failed

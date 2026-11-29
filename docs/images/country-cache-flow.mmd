@@ -1,0 +1,16 @@
+flowchart TD
+  Req["getByTerm iso2 or name"] --> Cache{"Country_Profile__c\nfound?"}
+  Cache -->|yes| Fresh{"Last_Synced within\n30-day TTL?"}
+  Fresh -->|yes| ServeCache["Return SOURCE_CACHE"]
+  Fresh -->|no| Callout["RestCountriesClient.findCountry"]
+  Cache -->|no| Callout
+
+  Callout --> Ok{"Callout OK?"}
+  Ok -->|yes| Upsert["upsertByIso2\nSource_Status Synced"]
+  Upsert --> ServeLive["Return SOURCE_CALLOUT"]
+  Ok -->|no| Stale{"Stale cache\nexists?"}
+  Stale -->|yes| ServeStale["Serve stale cache"]
+  Stale -->|no| ThrowErr["Throw IntegrationException"]
+
+  Resync["resync recordId"] --> Force["Ignore TTL\nforce callout"]
+  Force --> Upsert

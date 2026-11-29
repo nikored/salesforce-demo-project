@@ -1,0 +1,34 @@
+sequenceDiagram
+  autonumber
+  participant UI as flightScheduler LWC
+  participant SC as SchedulingController
+  participant FS as FlightSchedulingService
+  participant GW as SondaFlightsGateway
+  participant Hub as SondaHub
+  participant DAO as FlightDao / AirportDao
+  participant Q as FlightPublishQueueable
+
+  UI->>SC: checkFlights originIso2, destIso2
+  SC->>FS: checkFlights
+  FS->>GW: listAirports / listAirlines / listFlights
+  GW->>Hub: SOAP List*
+  Hub-->>GW: data + session token
+  FS->>DAO: cache airports and airlines
+  FS-->>UI: RouteFlightsResult
+
+  UI->>SC: scheduleFlight
+  SC->>FS: scheduleFlight
+  FS->>DAO: insert Flight Publish_Status Pending
+  FS->>Q: enqueue
+  FS-->>UI: flightId 202
+
+  Q->>DAO: findPendingForPublish chunk 50
+  loop each Pending flight
+    Q->>GW: createFlight
+    GW->>Hub: CreateFlight SOAP
+  end
+  Q->>DAO: bulk update Published or Failed
+  Q->>GW: flush logs and session
+  alt more Pending remain
+    Q->>Q: re-enqueue
+  end

@@ -1,0 +1,81 @@
+erDiagram
+  Account ||--o{ Contact : has
+  Contact ||--o{ Booking__c : books
+  Booking__c ||--|{ Ticket__c : contains
+  Flight__c ||--o{ Ticket__c : sold_on
+  Airline__c ||--o{ Flight__c : operates
+  Airport__c ||--o{ Flight__c : origin
+  Airport__c ||--o{ Flight__c : destination
+  Country_Profile__c ||--o{ Airport__c : locates
+  Airline__c ||--o{ Aircraft__c : owns
+  Airport__c ||--o{ Aircraft__c : home_base
+  Aircraft__c ||--o{ Flight__c : assigned
+  Flight__c ||--o{ Crew_Assignment__c : crewed_by
+  Crew_Member__c ||--o{ Crew_Assignment__c : assigned_to
+  Booking__c ||--o{ Integration_Log__c : audited
+
+  Country_Profile__c {
+    string ISO2
+    string Region
+    string Flag_URL
+    datetime Last_Synced
+    string Source_Status
+  }
+  Airport__c {
+    string IATA
+    string City
+    string External_Id
+  }
+  Airline__c {
+    string Code
+    string External_Id
+    string Alliance
+  }
+  Aircraft__c {
+    string Tail_Number
+    int Economy_Seats
+    int Business_Seats
+    int First_Class_Seats
+    string Status
+  }
+  Flight__c {
+    string Flight_Number
+    datetime Scheduled_Departure
+    string Status
+    string Publish_Status
+    decimal Base_Fare
+    int Seats_Available
+    string External_Id
+  }
+  Booking__c {
+    string Booking_Number
+    string Status
+    string Source
+    string Idempotency_Key
+    string Pending_Modification
+    decimal Total_Fare
+  }
+  Ticket__c {
+    string Cabin
+    string Seat
+    string Flight_Seat_Key
+    string Locator
+    string Status
+    decimal Fare
+  }
+  Crew_Member__c {
+    string Role
+    string License_Number
+    date Medical_Expiry
+  }
+  Integration_Session__c {
+    string Provider
+    string Sonda_Token
+    int Version
+  }
+  Integration_Quota__c {
+    string Provider
+    string Month
+    int Calls_Used
+    int Calls_Limit
+  }

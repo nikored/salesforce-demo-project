@@ -1,0 +1,17 @@
+flowchart TB
+  Home["Flight_Schedule_Manager_Home\nFlexiPage"]
+  Home --> FE["flightScheduler"]
+  Home --> CE["countryExplorer"]
+
+  FE --> FLP["flightLocationPicker"]
+  FLP --> CS1["countrySearch variant=line"]
+  FLP --> CS2["countrySearch variant=line"]
+  CS1 --> Chip1["countryChip"]
+  CS2 --> Chip2["countryChip"]
+
+  CE --> CS3["countrySearch"]
+  CE --> CP["countryProfile"]
+  CS3 --> Chip3["countryChip"]
+
+  FE -->|"Apex"| Sched["SchedulingController"]
+  CE -->|"Apex"| CCtrl["CountryController"]
