@@ -1,0 +1,264 @@
+<template>
+  <lightning-card title={title} icon-name="custom:custom20">
+    <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+      <p class="slds-text-title_caps slds-m-bottom_small">{stepLabel}</p>
+
+      <template lwc:if={errorMessage}>
+        <div class="slds-box slds-theme_error slds-m-bottom_medium" role="alert">
+          {errorMessage}
+        </div>
+      </template>
+
+      <template lwc:if={isRouteStep}>
+        <c-flight-location-picker
+          onlocationschange={handleLocationsChange}
+        ></c-flight-location-picker>
+        <template lwc:if={isSearching}>
+          <div class="slds-is-relative slds-m-top_medium">
+            <lightning-spinner
+              alternative-text="Searching flights"
+              size="small"
+            ></lightning-spinner>
+          </div>
+        </template>
+      </template>
+
+      <template lwc:if={isFlightStep}>
+        <c-flight-location-picker
+          onlocationschange={handleLocationsChange}
+        ></c-flight-location-picker>
+        <template lwc:if={isSearching}>
+          <div class="slds-is-relative slds-m-top_medium">
+            <lightning-spinner
+              alternative-text="Searching flights"
+              size="small"
+            ></lightning-spinner>
+          </div>
+        </template>
+        <template lwc:elseif={hasFlights}>
+          <div class="slds-m-top_medium">
+            <lightning-datatable
+              key-field="id"
+              data={flightRows}
+              columns={columns}
+              max-row-selection="1"
+              onrowselection={handleFlightRowSelection}
+            ></lightning-datatable>
+            <div class="slds-m-top_medium">
+              <lightning-button
+                label="Continue"
+                variant="brand"
+                onclick={handleContinueToDetails}
+              ></lightning-button>
+            </div>
+          </div>
+        </template>
+        <template lwc:else>
+          <div
+            class="slds-box slds-theme_shade slds-m-top_medium slds-text-align_center slds-text-color_weak"
+          >
+            No bookable published flights on this route.
+          </div>
+        </template>
+      </template>
+
+      <template lwc:if={isDetailsStep}>
+        <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">
+          {selectedFlightLabel}
+        </p>
+        <div class="slds-grid slds-gutters slds-wrap">
+          <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+            <lightning-combobox
+              label="Cabin"
+              value={cabin}
+              options={cabinOptions}
+              onchange={handleCabinChange}
+            ></lightning-combobox>
+          </div>
+          <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+            <lightning-input
+              type="number"
+              label="Bags (per booking)"
+              value={bags}
+              min="0"
+              onchange={handleBagsChange}
+            ></lightning-input>
+          </div>
+        </div>
+
+        <p class="slds-text-title_caps slds-m-top_medium slds-m-bottom_small">
+          Passengers
+        </p>
+        <template for:each={passengers} for:item="passenger" for:index="index">
+          <div
+            key={passenger.id}
+            class="slds-grid slds-gutters slds-m-bottom_small slds-grid_vertical-align-end"
+          >
+            <div class="slds-col">
+              <lightning-input
+                label="First name"
+                value={passenger.firstName}
+                data-index={index}
+                data-field="firstName"
+                onchange={handlePassengerChange}
+              ></lightning-input>
+            </div>
+            <div class="slds-col">
+              <lightning-input
+                label="Last name"
+                value={passenger.lastName}
+                data-index={index}
+                data-field="lastName"
+                onchange={handlePassengerChange}
+              ></lightning-input>
+            </div>
+            <div class="slds-col slds-grow-none">
+              <lightning-button
+                label="Remove"
+                variant="destructive-text"
+                data-index={index}
+                onclick={handleRemovePassenger}
+                disabled={isSinglePassenger}
+              ></lightning-button>
+            </div>
+          </div>
+        </template>
+        <lightning-button
+          label="Add passenger"
+          onclick={handleAddPassenger}
+          disabled={isAddPassengerDisabled}
+          class="slds-m-bottom_medium"
+        ></lightning-button>
+
+        <div class="slds-m-top_small">
+          <lightning-button
+            label="Back"
+            onclick={handleBackToFlights}
+            class="slds-m-right_small"
+          ></lightning-button>
+          <lightning-button
+            label="Review"
+            variant="brand"
+            onclick={handleContinueToReview}
+          ></lightning-button>
+        </div>
+      </template>
+
+      <template lwc:if={isReviewStep}>
+        <div class="slds-box slds-theme_shade">
+          <p><strong>Flight:</strong> {selectedFlightLabel}</p>
+          <p><strong>Cabin:</strong> {cabin}</p>
+          <p><strong>Bags:</strong> {bags}</p>
+          <p><strong>Passengers:</strong> {passengers.length}</p>
+          <p><strong>Fare per ticket:</strong> {farePerTicketLabel}</p>
+          <p><strong>Estimated total:</strong> {estimatedTotalLabel}</p>
+          <p class="slds-text-body_small slds-text-color_weak slds-m-top_small">
+            Seats are assigned automatically when you confirm.
+          </p>
+        </div>
+        <div class="slds-m-top_medium">
+          <lightning-button
+            label="Back"
+            onclick={handleBackToDetails}
+            class="slds-m-right_small"
+            disabled={isSubmitting}
+          ></lightning-button>
+          <lightning-button
+            label="Confirm booking"
+            variant="brand"
+            onclick={handleConfirm}
+            disabled={isConfirmDisabled}
+          ></lightning-button>
+        </div>
+        <template lwc:if={isSubmitting}>
+          <div class="slds-is-relative slds-m-top_medium">
+            <lightning-spinner
+              alternative-text="Submitting booking"
+              size="small"
+            ></lightning-spinner>
+          </div>
+        </template>
+      </template>
+
+      <template lwc:if={isStatusStep}>
+        <div class="slds-box">
+          <div
+            class="slds-grid slds-grid_vertical-align-center slds-gutters_small"
+          >
+            <div class="slds-col slds-grow-none">
+              <lightning-badge
+                label={bookingStatus.status}
+              ></lightning-badge>
+            </div>
+            <div class="slds-col">
+              Booking
+              <template lwc:if={hasBookingRecordUrl}>
+                <a
+                  class="slds-m-left_xx-small"
+                  href={bookingRecordUrl}
+                  >{bookingStatus.bookingNumber}</a
+                >
+              </template>
+              <template lwc:elseif={bookingStatus.bookingNumber}>
+                <strong class="slds-m-left_xx-small"
+                  >{bookingStatus.bookingNumber}</strong
+                >
+              </template>
+              <template lwc:else>
+                <span class="slds-m-left_xx-small slds-text-color_weak"
+                  >pending assignment</span
+                >
+              </template>
+              <template lwc:if={awaitingConfirmation}>
+                — confirming…
+              </template>
+            </div>
+          </div>
+          <template lwc:if={hasFailureReason}>
+            <p
+              class="slds-text-color_error slds-m-top_small"
+              role="alert"
+            >
+              {bookingStatus.failureReason}
+            </p>
+          </template>
+          <template lwc:elseif={showUnsyncedNotice}>
+            <p class="slds-text-color_weak slds-m-top_small">
+              Saved locally — not synced with SondaHub (remote flight missing).
+            </p>
+          </template>
+          <template lwc:if={bookingStatus.tickets}>
+            <ul class="slds-m-top_medium">
+              <template
+                for:each={bookingStatus.tickets}
+                for:item="ticket"
+              >
+                <li key={ticket.ticketId}>
+                  Seat {ticket.seat} · {ticket.cabin}
+                  <template lwc:if={ticket.locator}>
+                    · locator {ticket.locator}
+                  </template>
+                </li>
+              </template>
+            </ul>
+          </template>
+        </div>
+        <div class="slds-m-top_medium">
+          <template lwc:if={showRefreshStatus}>
+            <lightning-button
+              label="Refresh status"
+              onclick={handleRefreshStatus}
+              disabled={isRefreshDisabled}
+              class="slds-m-right_small"
+            ></lightning-button>
+          </template>
+          <lightning-button
+            label="Start over"
+            variant="brand"
+            onclick={handleStartOver}
+          ></lightning-button>
+        </div>
+      </template>
+    </div>
+  </lightning-card>
+</template>
