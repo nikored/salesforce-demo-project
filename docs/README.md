@@ -1,11 +1,10 @@
 # SkyBridge Technical Documentation
 
-> Generated: 2026-11-28  
-> Commit: prettier on openapi.yaml (`08ddd58`)  
+> Generated: 2026-11-29  
 > Project: **SkyBridge** — Salesforce DX flight scheduling and booking platform  
 > API version: 68.0
 
-SkyBridge is a portfolio Salesforce project that demonstrates layered Apex, LWC, REST and SOAP integrations, platform-event sagas, seat inventory, and GitHub Actions CI/CD against a real org.
+SkyBridge is a portfolio Salesforce project that demonstrates layered Apex, LWC, Experience Cloud, REST and SOAP integrations, platform-event sagas, seat inventory, and GitHub Actions CI/CD against a real org.
 
 ## Document index
 
@@ -17,6 +16,7 @@ SkyBridge is a portfolio Salesforce project that demonstrates layered Apex, LWC,
 | [Flight scheduling](flight-scheduling.md) | Route check, local schedule, publish queueable |
 | [Integrations](integrations.md) | REST Countries, SondaHub SOAP, credentials, session token |
 | [UI (LWC)](ui-lwc.md) | Lightning app, FlexiPage, component tree |
+| [Experience Cloud](experience-cloud.md) | SkyBridge LWR site, guest ticket buys, CMS access |
 | [CI/CD](ci-cd.md) | GitHub Actions validate, deploy, pre/post scripts |
 | [Security](security.md) | Permission sets, credentials, Apex sharing mode |
 | [API](api/openapi.yaml) | OpenAPI 3 for `/skybridge/v1` |
@@ -43,6 +43,7 @@ Rendered PNGs (and matching `.mmd` sources) live under [`images/`](images/).
 - **Inbound REST:** `@RestResource` `/skybridge/v1/*` → `BookingRestResource`
 - **Outbound REST:** REST Countries via Named Credential `RestCountries_NC`
 - **Outbound SOAP:** SondaHub Flights via Named Credential `SondaHub_NC`
+- **Experience site:** SkyBridge LWR — https://orgfarm-1a87e4c0e0-dev-ed.develop.my.site.com/skybridge/
 - **Async patterns:** Queueable (+ Finalizer), Schedulable, Platform Events
 - **Seat model:** Explicit allocation from `Aircraft__c` cabin capacities; unique `Ticket__c.Flight_Seat_Key__c`
 - **Source layout:** `force-app/main/default/classes/{controllers,services,dao,dto,integration,async,util,tests}/`
