@@ -18,6 +18,7 @@
     <label>Flight Schedule Manager</label>
     <navType>Standard</navType>
     <tabs>standard-home</tabs>
+    <tabs>Ticket_Sales</tabs>
     <tabs>Country_Profile__c</tabs>
     <tabs>Flight__c</tabs>
     <tabs>Booking__c</tabs>
