@@ -12,11 +12,12 @@ private class BookingConfirmationFinalizerTest {
       .handleFailure(new List<Id>{ fixture.booking.Id }, 'simulated crash');
 
     Booking__c booking = [
-      SELECT Status__c
+      SELECT Status__c, Failure_Reason__c
       FROM Booking__c
       WHERE Id = :fixture.booking.Id
     ];
     Assert.areEqual('Failed', booking.Status__c);
+    Assert.areEqual('simulated crash', booking.Failure_Reason__c);
     for (Ticket__c ticket : [
       SELECT Status__c, Flight_Seat_Key__c
       FROM Ticket__c

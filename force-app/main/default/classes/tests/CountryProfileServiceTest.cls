@@ -78,6 +78,33 @@ private class CountryProfileServiceTest {
   }
 
   @isTest
+  static void readOnlyUserGetsCalloutWithoutCacheDml() {
+    // Simulate Experience guest: Country_Profile is not creatable/updateable,
+    // so getByTerm must return live data without inserting (avoids
+    // DUPLICATE_VALUE when the row exists but guest cannot see/edit it).
+    CountryProfileService.canWriteCacheOverride = false;
+    StubClient stub = new StubClient()
+      .returning(TestDataFactory.newCountryData('US', 'United States'));
+    CountryProfileService service = new CountryProfileService(
+      stub,
+      new CountryProfileDao()
+    );
+
+    Test.startTest();
+    CountryData data = service.getByTerm('US');
+    Test.stopTest();
+
+    Assert.areEqual(1, stub.calls);
+    Assert.areEqual(CountryData.SOURCE_CALLOUT, data.source);
+    Assert.areEqual('US', data.iso2Code);
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Country_Profile__c WHERE ISO2__c = 'US'],
+      'Read-only path must not insert a Country_Profile__c'
+    );
+  }
+
+  @isTest
   static void staleCacheIsRefreshedByCallout() {
     Country_Profile__c record = TestDataFactory.newCountryProfile(
       'DE',
