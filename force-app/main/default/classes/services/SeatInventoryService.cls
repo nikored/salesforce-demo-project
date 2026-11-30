@@ -49,7 +49,9 @@ public with sharing class SeatInventoryService implements ISeatInventoryService 
       throw new ValidationException('At least one seat is required.');
     }
 
-    Flight__c flight = flightDao.lockById(flightId);
+    // System-mode lock/update: seat counters are inventory bookkeeping, and
+    // Experience guest licenses cannot take Edit on Flight__c via permset.
+    Flight__c flight = flightDao.lockByIdForAutomation(flightId);
     if (flight == null) {
       throw new SeatUnavailableException(
         'The flight does not exist or is not visible.'
@@ -86,7 +88,7 @@ public with sharing class SeatInventoryService implements ISeatInventoryService 
       );
     }
     flight.Seats_Available__c = available - count;
-    flightDao.updateSeatCount(flight);
+    flightDao.updateSeatCountForAutomation(flight);
     return allocated;
   }
 

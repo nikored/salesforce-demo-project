@@ -53,13 +53,43 @@ public class BookingConfirmationFinalizer implements Finalizer {
       countsByFlight.put(ticket.Flight__c, count + 1);
     }
 
+    Map<Id, String> idempotencyByBooking = new Map<Id, String>();
+    for (Booking__c booking : [
+      SELECT Id, Idempotency_Key__c
+      FROM Booking__c
+      WHERE Id IN :failedBookingIds
+      WITH SYSTEM_MODE
+    ]) {
+      idempotencyByBooking.put(booking.Id, booking.Idempotency_Key__c);
+    }
+    Map<Id, List<String>> failedTicketIdsByBooking = new Map<Id, List<String>>();
+    for (Ticket__c ticket : pending) {
+      if (!failedTicketIdsByBooking.containsKey(ticket.Booking__c)) {
+        failedTicketIdsByBooking.put(ticket.Booking__c, new List<String>());
+      }
+      failedTicketIdsByBooking.get(ticket.Booking__c)
+        .add(String.valueOf(ticket.Id));
+    }
+
     List<Booking__c> bookingOutcomes = new List<Booking__c>();
     List<Booking_Failed__e> events = new List<Booking_Failed__e>();
     for (Id bookingId : failedBookingIds) {
-      bookingOutcomes.add(new Booking__c(Id = bookingId, Status__c = 'Failed'));
+      bookingOutcomes.add(
+        new Booking__c(
+          Id = bookingId,
+          Status__c = 'Failed',
+          Failure_Reason__c = message != null ? message.abbreviate(32768) : null
+        )
+      );
+      List<String> failedIds = failedTicketIdsByBooking.containsKey(bookingId)
+        ? failedTicketIdsByBooking.get(bookingId)
+        : new List<String>();
       events.add(
         new Booking_Failed__e(
           Booking_Id__c = bookingId,
+          Idempotency_Key__c = idempotencyByBooking.get(bookingId),
+          Successful_Ids__c = '',
+          Failed_Ids__c = String.join(failedIds, ','),
           Error_Code__c = 'ConfirmationCrashed',
           Error_Message__c = message
         )

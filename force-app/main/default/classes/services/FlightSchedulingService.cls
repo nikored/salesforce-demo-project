@@ -197,12 +197,46 @@ public with sharing class FlightSchedulingService implements IFlightSchedulingSe
     return airports[0];
   }
 
+  /**
+   * Cache-through of SOAP airports. Country__c is resolved from the local
+   * Country_Profile__c for airport.countryIso2 so ticket sales can find
+   * airports by ISO-2 without a SondaHub callout.
+   */
   private void cacheAirports(List<AirportData> airportData) {
+    Map<String, Id> countryIdsByIso2 = countryIdsFor(airportData);
     for (AirportData data : airportData) {
-      if (String.isNotBlank(data.iata)) {
-        airportDao.upsertByIata(data.toRecord());
+      if (String.isBlank(data.iata)) {
+        continue;
+      }
+      Airport__c record = data.toRecord();
+      if (String.isNotBlank(data.countryIso2)) {
+        Id countryId = countryIdsByIso2.get(
+          data.countryIso2.trim().toUpperCase()
+        );
+        if (countryId != null) {
+          record.Country__c = countryId;
+        }
+      }
+      airportDao.upsertByIata(record);
+    }
+  }
+
+  private Map<String, Id> countryIdsFor(List<AirportData> airportData) {
+    Set<String> iso2Codes = new Set<String>();
+    for (AirportData data : airportData) {
+      if (String.isNotBlank(data.countryIso2)) {
+        iso2Codes.add(data.countryIso2.trim().toUpperCase());
       }
     }
+    Map<String, Id> byIso2 = new Map<String, Id>();
+    for (
+      Country_Profile__c profile : new CountryProfileDao()
+        .findByIso2Codes(iso2Codes)
+        .values()
+    ) {
+      byIso2.put(profile.ISO2__c, profile.Id);
+    }
+    return byIso2;
   }
 
   private List<AirlineData> cacheAirlines(List<AirlineData> airlineData) {
