@@ -1,0 +1,27 @@
+{
+  "type": "sfdc_cms__themeLayout",
+  "title": "Service Not Available Theme Layout",
+  "contentBody": {
+    "component": {
+      "attributes": {},
+      "children": [
+        {
+          "id": "aa19545d-eab0-4636-9ed7-882f97b91606",
+          "name": "header",
+          "title": "Theme Header",
+          "type": "region"
+        },
+        {
+          "id": "b14797c7-ab89-4fe2-91f7-9a58d6cdbfcc",
+          "name": "footer",
+          "title": "Theme Footer",
+          "type": "region"
+        }
+      ],
+      "definition": "community_layout:simpleThemeLayout",
+      "id": "676ee916-4fb7-4807-886a-38db23e06d86",
+      "type": "component"
+    }
+  },
+  "urlName": "service-not-available-theme-layout"
+}
