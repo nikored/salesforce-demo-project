@@ -5,6 +5,8 @@
  */
 public class FlightData {
   @AuraEnabled
+  public Id recordId;
+  @AuraEnabled
   public String externalId;
   @AuraEnabled
   public String flightNumber;
@@ -35,6 +37,7 @@ public class FlightData {
 
   public static FlightData fromRecord(Flight__c record) {
     FlightData data = new FlightData();
+    data.recordId = record.Id;
     data.externalId = record.External_Id__c;
     data.flightNumber = record.Flight_Number__c;
     data.airlineId = record.Airline__r != null

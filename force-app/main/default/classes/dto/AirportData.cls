@@ -35,6 +35,11 @@ public class AirportData {
     return data;
   }
 
+  /**
+   * Maps SOAP/DTO fields onto Airport__c. Country__c is set by the caller
+   * (FlightSchedulingService.cacheAirports) after resolving Country_Profile__c
+   * by countryIso2 — DTOs do not perform SOQL.
+   */
   public Airport__c toRecord() {
     return new Airport__c(
       External_Id__c = this.externalId,
