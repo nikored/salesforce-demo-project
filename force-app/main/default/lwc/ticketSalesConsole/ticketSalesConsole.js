@@ -276,9 +276,9 @@ export default class TicketSalesConsole extends NavigationMixin(
     const index = Number(event.target.dataset.index);
     const field = event.target.dataset.field;
     const value = event.target.value;
-    this.passengers = this.passengers.map((passenger, i) =>
-      i === index ? { ...passenger, [field]: value } : passenger
-    );
+    this.passengers = this.passengers.map((passenger, i) => {
+      return i === index ? { ...passenger, [field]: value } : passenger;
+    });
   }
 
   handleAddPassenger() {
@@ -461,7 +461,7 @@ export default class TicketSalesConsole extends NavigationMixin(
         onMessage
       );
       this.failedSubscription = await subscribe(CHANNEL_FAILED, -1, onMessage);
-    } catch (error) {
+    } catch {
       // empApi unavailable in this context — Refresh button still works.
     }
   }

@@ -36,7 +36,6 @@ jest.mock(
   { virtual: true }
 );
 
-/* eslint-disable @lwc/lwc/no-async-operation -- flushPromises helper */
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const FLIGHTS = [
