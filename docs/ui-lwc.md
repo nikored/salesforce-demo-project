@@ -1,12 +1,14 @@
 # UI (Lightning Web Components)
 
-> Generated: 2026-11-28  
-> Commit: prettier on openapi.yaml (`08ddd58`)  
+> Generated: 2026-11-29  
 > Keyword: ui-lwc
 
 ## Overview
 
-The shipping UI is the **Flight Schedule Manager** Lightning app (flight booking + employee ticket sales). It hosts a Home FlexiPage with the flight scheduler (middle) and country explorer (left). Planned next: Experience Cloud ticket buys (`buyTicketsWizard`) and FSM `ticketSalesConsole` — both call the shared `BookingService`.
+SkyBridge has two UI surfaces that share booking services:
+
+1. **Flight Schedule Manager** — Lightning app: flight scheduling + country explorer on Home; **Ticket Sales** tab for agents (`ticketSalesConsole`, `bookingSource=Agent`).
+2. **SkyBridge Experience site** — LWR Home embeds the same wizard for guests (`bookingSource=Portal`). See [experience-cloud.md](experience-cloud.md).
 
 ## Component tree
 
@@ -23,16 +25,20 @@ The shipping UI is the **Flight Schedule Manager** Lightning app (flight booking
 | `Chip1`…`Chip3`       | countryChip                  | Flag / name / ISO-2 chip; fires `change`.                                                         |
 | `CE`                  | countryExplorer              | Container for search + profile; targets App/Home/Record/Experience; optional `recordId`.          |
 | `CP`                  | countryProfile               | Renders cached country fields + Re-sync button.                                                   |
+| `TSC`                 | ticketSalesConsole           | Multi-step ticket buy; `bookingSource` = `Agent` (FSM) or `Portal` (Experience).                  |
 | `Sched`               | SchedulingController         | Apex for check/schedule/publish status.                                                           |
 | `CCtrl`               | CountryController            | Apex for get-by-term, get-by-id, resync.                                                          |
+| `BCtrl`               | BookingController            | Apex for bookable flights + confirm booking from the ticket wizard.                               |
 
 ## App shell
 
-| Metadata                                            | Role                                                                                                    |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `applications/Flight_Schedule_Manager.app-meta.xml` | Standard nav app, formFactor Large                                                                      |
-| Tabs                                                | Home + Country Profile + Flight, Booking, Ticket, Aircraft, Airline, Airport, Crew, Integration objects |
-| `permissionsets/Flight_Scheduler_App_Access`        | Object CRUD/FLS, SchedulingController, SondaHub principal, ViewEncryptedData                            |
+| Metadata                                            | Role                                                                                                                   |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `applications/Flight_Schedule_Manager.app-meta.xml` | Standard nav app, formFactor Large                                                                                     |
+| Tabs                                                | Home + Ticket Sales + Country Profile + Flight, Booking, Ticket, Aircraft, Airline, Airport, Crew, Integration objects |
+| `flexipages/Ticket_Sales`                           | App page hosting `ticketSalesConsole` (Agent)                                                                          |
+| `permissionsets/Flight_Scheduler_App_Access`        | Object CRUD/FLS, SchedulingController, SondaHub principal, ViewEncryptedData                                           |
+| `permissionsets/Ticket_Sales_Access`                | Agent ticket sales FLS + BookingController                                                                             |
 
 ## Jest coverage
 
@@ -40,16 +46,18 @@ Each LWC under `lwc/*/__tests__/` is covered by `sfdx-lwc-jest` (`npm run test:u
 
 ## Related files
 
-| File                        | Purpose                   |
-| --------------------------- | ------------------------- |
-| `lwc/flightScheduler/`      | Dispatcher scheduling UX  |
-| `lwc/flightLocationPicker/` | Origin/destination picker |
-| `lwc/countryExplorer/`      | Country container         |
-| `lwc/countryProfile/`       | Country detail + resync   |
-| `lwc/countrySearch/`        | Search control            |
-| `lwc/countryChip/`          | Compact country display   |
+| File                        | Purpose                             |
+| --------------------------- | ----------------------------------- |
+| `lwc/ticketSalesConsole/`   | Shared Agent / Portal ticket wizard |
+| `lwc/flightScheduler/`      | Dispatcher scheduling UX            |
+| `lwc/flightLocationPicker/` | Origin/destination picker           |
+| `lwc/countryExplorer/`      | Country container                   |
+| `lwc/countryProfile/`       | Country detail + resync             |
+| `lwc/countrySearch/`        | Search control                      |
+| `lwc/countryChip/`          | Compact country display             |
 
 ## Notes
 
-- Guest Experience Cloud access for public flight/country reads is a future security design item; ticket purchase requires authenticated users.
-- Planned: `buyTicketsWizard` (Experience — ticket buys only) and `ticketSalesConsole` (inside Flight Schedule Manager) on shared `BookingService`.
+- Experience guest buys are live on the SkyBridge site; CMS/media requires `Network.enableGuestFileAccess` (see [experience-cloud.md](experience-cloud.md)).
+- Both ticket channels call `BookingService` / seat inventory — no duplicate saga logic.
+- **Status UX:** Portal uses a **Refresh status** button (`getBookingStatusByIdempotencyKey` / `getBookingStatus`) because LWR does not support `lightning/empApi`. Agent subscribes to `Booking_Confirmed__e` / `Booking_Failed__e` when empApi is enabled, then does one status fetch. Outcome PEs are published by confirmation/intake queueables — not `BookingController`.

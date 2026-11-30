@@ -114,3 +114,4 @@ Full schemas: [api/openapi.yaml](api/openapi.yaml).
 - Confirmation enqueue is intentionally lossy while a job is active; the 15-minute stuck sweep recovers skipped bookings.
 - Ticket ↔ SondaHub booking is 1:1 (one CreateBooking callout per ticket).
 - `Booking_API_Access` must be assigned to Automated Process so PE → queueable callouts can use the SondaHub external credential principal.
+- LWC status: Agent listens to `Booking_Confirmed__e` / `Booking_Failed__e` via empApi (filter `Idempotency_Key__c`); Portal cannot subscribe on LWR and uses manual Refresh against `BookingController` status methods. Controller does not publish outcome events.

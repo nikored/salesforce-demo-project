@@ -23,6 +23,25 @@ private class CountryProfileDaoTest {
   }
 
   @isTest
+  static void findByIso2Codes_returnsMatchingProfiles() {
+    insert new List<Country_Profile__c>{
+      TestDataFactory.newCountryProfile('AR', 'Argentina'),
+      TestDataFactory.newCountryProfile('CA', 'Canada'),
+      TestDataFactory.newCountryProfile('US', 'United States')
+    };
+
+    Test.startTest();
+    Map<String, Country_Profile__c> found = new CountryProfileDao()
+      .findByIso2Codes(new Set<String>{ 'ar', 'US', 'ZZ' });
+    Test.stopTest();
+
+    Assert.areEqual(2, found.size());
+    Assert.areEqual('Argentina', found.get('AR').Name);
+    Assert.areEqual('United States', found.get('US').Name);
+    Assert.isFalse(found.containsKey('ZZ'));
+  }
+
+  @isTest
   static void findersReturnNullForBlankOrMissing() {
     CountryProfileDao dao = new CountryProfileDao();
 

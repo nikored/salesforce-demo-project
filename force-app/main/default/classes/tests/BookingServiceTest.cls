@@ -6,6 +6,35 @@
 @isTest
 private class BookingServiceTest {
   @isTest
+  static void requestBookingAsyncPublishesWithoutDml() {
+    Flight__c flight = newBookableFlight();
+    BookingRequestData request = TestDataFactory.newBookingRequest(
+      flight.Id,
+      'Economy',
+      new List<PassengerData>{ TestDataFactory.newPassenger('Ada', 'Lovelace') }
+    );
+    request.idempotencyKey = 'async-no-dml-1';
+
+    BookingStatusData status = new BookingService()
+      .requestBookingAsync(request, 'Portal');
+
+    Assert.areEqual('Pending', status.status);
+    Assert.areEqual('Portal', status.source);
+    Assert.areEqual('async-no-dml-1', status.idempotencyKey);
+    Assert.isNull(status.bookingId);
+    Assert.areEqual(0, [SELECT COUNT() FROM Booking__c]);
+    Assert.areEqual(
+      180,
+      [
+        SELECT Seats_Available__c
+        FROM Flight__c
+        WHERE Id = :flight.Id
+      ]
+      .Seats_Available__c
+    );
+  }
+
+  @isTest
   static void createsPendingBookingWithTicketsAndFare() {
     Flight__c flight = newBookableFlight();
 
@@ -134,6 +163,70 @@ private class BookingServiceTest {
   }
 
   @isTest
+  static void cancelPendingBookingLocally() {
+    Flight__c flight = newBookableFlight();
+    BookingRequestData request = TestDataFactory.newBookingRequest(
+      flight.Id,
+      'Economy',
+      new List<PassengerData>{ TestDataFactory.newPassenger('Ada', 'Lovelace') }
+    );
+    request.idempotencyKey = 'cancel-local-1';
+    BookingStatusData created = new BookingService()
+      .createPendingBooking(request, 'API');
+
+    BookingModificationResult result = new BookingService()
+      .cancelBooking(created.bookingNumber, 'cancel-mod-1');
+
+    Assert.isFalse(result.asyncAccepted);
+    Assert.areEqual('Cancelled', result.status.status);
+    Flight__c updated = [
+      SELECT Seats_Available__c
+      FROM Flight__c
+      WHERE Id = :flight.Id
+    ];
+    Assert.areEqual(180, updated.Seats_Available__c);
+
+    BookingModificationResult replay = new BookingService()
+      .cancelBooking(created.bookingNumber, 'cancel-mod-1');
+    Assert.areEqual('Cancelled', replay.status.status);
+  }
+
+  @isTest
+  static void changeCabinOnConfirmedBooking() {
+    Flight__c flight = newBookableFlight();
+    BookingStatusData created = new BookingService()
+      .createPendingBooking(
+        TestDataFactory.newBookingRequest(
+          flight.Id,
+          'Economy',
+          new List<PassengerData>{
+            TestDataFactory.newPassenger('Ada', 'Lovelace')
+          }
+        ),
+        'API'
+      );
+    update new Booking__c(Id = created.bookingId, Status__c = 'Confirmed');
+    Ticket__c ticket = [
+      SELECT Id
+      FROM Ticket__c
+      WHERE Booking__c = :created.bookingId
+    ];
+    update new Ticket__c(Id = ticket.Id, Status__c = 'Confirmed');
+
+    BookingModificationResult result = new BookingService()
+      .changeCabin(created.bookingNumber, 'Business', 'cabin-mod-1');
+
+    Assert.isTrue(result.asyncAccepted);
+    Ticket__c updated = [
+      SELECT Cabin__c, Seat__c
+      FROM Ticket__c
+      WHERE Id = :ticket.Id
+    ];
+    Assert.areEqual('Business', updated.Cabin__c);
+    Assert.isTrue(String.isNotBlank(updated.Seat__c));
+  }
+
+  @isTest
   static void rejectsInvalidRequests() {
     Flight__c flight = newBookableFlight();
     BookingService service = new BookingService();
@@ -220,6 +313,15 @@ private class BookingServiceTest {
       'Economy',
       new List<PassengerData>{ TestDataFactory.newPassenger('Ada', 'Lovelace') }
     );
+  }
+
+  @isTest
+  static void bookingDaoAutomationHelpersAreCallable() {
+    BookingDao dao = new BookingDao();
+    Assert.isTrue(dao.findStaleDrafts(Datetime.now()).isEmpty());
+    Assert.isTrue(dao.findStalePending(Datetime.now()).isEmpty());
+    Assert.isTrue(dao.findStuckPending(Datetime.now()).isEmpty());
+    Assert.isNull(dao.findByNumber('BK-DOES-NOT-EXIST'));
   }
 
   private static Flight__c newBookableFlight() {

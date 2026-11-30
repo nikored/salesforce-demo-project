@@ -70,6 +70,52 @@ public inherited sharing class FlightDao {
   }
 
   /**
+   * Bookable local flights across any origin→destination IATA pair for ticket
+   * sales: Scheduled + Published, aircraft assigned, seats left, departing in
+   * the future. System mode like findScheduledPublishedByRoute: ticket-sales
+   * permsets do not grant FLS on every displayed column (Gate/Terminal/etc.);
+   * Flight OWD remains Public Read Only. Seat lock on book still uses
+   * USER_MODE (lockById).
+   */
+  public List<Flight__c> findBookableByRoute(
+    Set<String> originIatas,
+    Set<String> destinationIatas
+  ) {
+    Set<String> origins = normalizeIatas(originIatas);
+    Set<String> destinations = normalizeIatas(destinationIatas);
+    if (origins.isEmpty() || destinations.isEmpty()) {
+      return new List<Flight__c>();
+    }
+    Datetime now = Datetime.now();
+    return Database.query(
+      'SELECT ' +
+        ROUTE_LIST_FIELDS +
+        ' FROM Flight__c' +
+        ' WHERE Status__c = \'Scheduled\'' +
+        ' AND Publish_Status__c = \'Published\'' +
+        ' AND Aircraft__c != null' +
+        ' AND Origin_Airport__r.IATA__c IN :origins' +
+        ' AND Destination_Airport__r.IATA__c IN :destinations' +
+        ' AND Scheduled_Departure__c > :now' +
+        ' AND Seats_Available__c > 0' +
+        ' WITH SYSTEM_MODE ORDER BY Scheduled_Departure__c ASC'
+    );
+  }
+
+  private static Set<String> normalizeIatas(Set<String> iataCodes) {
+    Set<String> normalized = new Set<String>();
+    if (iataCodes == null) {
+      return normalized;
+    }
+    for (String code : iataCodes) {
+      if (String.isNotBlank(code)) {
+        normalized.add(code.trim().toUpperCase());
+      }
+    }
+    return normalized;
+  }
+
+  /**
    * Locks the flight row for seat allocation (SELECT … FOR UPDATE). User
    * mode: the caller must be allowed to see the flight to book it. The lock
    * serializes concurrent bookings so two agents (or an agent and a portal

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<SharingRules xmlns="http://soap.sforce.com/2006/04/metadata">
+    <sharingGuestRules>
+        <fullName>SkyBridge_Guest_Read_Airports</fullName>
+        <accessLevel>Read</accessLevel>
+        <description
+    >SkyBridge Experience guest read access for ticket route search.</description>
+        <label>SkyBridge Guest Read Airports</label>
+        <sharedTo>
+            <guestUser>SkyBridge</guestUser>
+        </sharedTo>
+        <criteriaItems>
+            <field>IATA__c</field>
+            <operation>notEqual</operation>
+            <value>#</value>
+        </criteriaItems>
+    </sharingGuestRules>
+</SharingRules>

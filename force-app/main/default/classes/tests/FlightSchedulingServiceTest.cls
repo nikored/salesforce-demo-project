@@ -5,6 +5,13 @@
 private class FlightSchedulingServiceTest {
   @isTest
   static void checkFlights_resolvesAndCachesRoute() {
+    Country_Profile__c ar = TestDataFactory.newCountryProfile(
+      'AR',
+      'Argentina'
+    );
+    Country_Profile__c ca = TestDataFactory.newCountryProfile('CA', 'Canada');
+    insert new List<Country_Profile__c>{ ar, ca };
+
     StubFlightSoapGateway gateway = new StubFlightSoapGateway();
     gateway.airportsByCountry.put(
       'AR',
@@ -45,6 +52,25 @@ private class FlightSchedulingServiceTest {
       1,
       [SELECT COUNT() FROM Airline__c],
       'Airline should be cached locally'
+    );
+
+    Map<String, Airport__c> byIata = new Map<String, Airport__c>();
+    for (Airport__c row : [
+      SELECT IATA__c, Country__c
+      FROM Airport__c
+      WHERE IATA__c IN ('EZE', 'YYZ')
+    ]) {
+      byIata.put(row.IATA__c, row);
+    }
+    Assert.areEqual(
+      ar.Id,
+      byIata.get('EZE').Country__c,
+      'Cached origin airport must link to Country_Profile for ticket sales'
+    );
+    Assert.areEqual(
+      ca.Id,
+      byIata.get('YYZ').Country__c,
+      'Cached destination airport must link to Country_Profile for ticket sales'
     );
   }
 

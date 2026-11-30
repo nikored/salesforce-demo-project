@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Synced_With_Remote__c</fullName>
+    <label>Synced With Remote</label>
+    <type>Checkbox</type>
+    <defaultValue>false</defaultValue>
+    <description
+  >True when every ticket was confirmed on SondaHub. False when confirmation was saved locally only (e.g. hub flight_id missing).</description>
+</CustomField>

@@ -12,7 +12,7 @@ This repo is meant to demonstrate practical skill across the Salesforce stack an
 
 | Area | What you’ll find |
 |------|------------------|
-| **Salesforce development** | Custom objects, Lightning apps, permission sets, and an end-to-end booking domain |
+| **Salesforce development** | Custom objects, Lightning apps, Experience Cloud, permission sets, and an end-to-end booking domain |
 | **Advanced Apex & Lightning Web Components** | Layered Apex, async workers, and interactive LWC for scheduling and country lookup |
 | **Data access & models** | Thoughtful SOQL usage, searchable data (SOSL where it fits), and a clear custom data model |
 | **REST & SOAP APIs** | Exposing booking APIs *and* consuming real public REST and SOAP examples from the internet |
@@ -33,8 +33,16 @@ This repo is meant to demonstrate practical skill across the Salesforce stack an
 - **Hold seats safely** — Explicit seat allocation from aircraft cabin capacity so the same seat isn’t sold twice.
 - **Explore destinations** — Country search and profiles (currencies, languages, flags, and more) backed by a cached REST Countries integration that respects free-tier limits.
 - **Partner-ready APIs** — Inbound REST (`/skybridge/v1`) for bookings, flights, and countries; Postman collection available for OAuth-style testing.
-- **Operator UI** — Lightning **Flight Schedule Manager** app with flight scheduler and country explorer components.
+- **Operator UI** — Lightning **Flight Schedule Manager** app with flight scheduler, country explorer, and agent ticket sales.
+- **Public Experience site** — LWR **SkyBridge** site for guest ticket buys (`ticketSalesConsole`); same booking services as the internal app.
 - **Reliable delivery** — Pull requests are validated (lint, analyzer, tests, check-only deploy); merges deploy to a connected org.
+
+### Try the demo site
+
+**SkyBridge (Experience Cloud):**  
+https://orgfarm-1a87e4c0e0-dev-ed.develop.my.site.com/skybridge/
+
+Setup and guest/CMS notes: [docs/experience-cloud.md](docs/experience-cloud.md).
 
 ---
 

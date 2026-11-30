@@ -1,0 +1,17 @@
+# Extends defaults; allowlists Salesforce Experience CMS contentKeys
+# (MC… IDs in digitalExperiences _meta.json). Those are content
+# identifiers, not API keys — gitleaks generic-api-key false positives.
+
+title = "SkyBridge"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Salesforce Digital Experience / CMS contentKey IDs"
+regexes = [
+  '''^MC[A-Z0-9]{26}$''',
+]
+paths = [
+  '''(^|/)force-app/main/default/digitalExperiences/.*/_meta\.json$''',
+]
