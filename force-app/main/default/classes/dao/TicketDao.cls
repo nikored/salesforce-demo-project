@@ -62,6 +62,15 @@ public inherited sharing class TicketDao {
   }
 
   /**
+   * Intake insert from BookingIntakeQueueable. System mode so guest Portal
+   * buys never perform Ticket DML in the Experience user context.
+   */
+  public List<Ticket__c> insertTicketsForAutomation(List<Ticket__c> records) {
+    Database.insert(records, AccessLevel.SYSTEM_MODE);
+    return records;
+  }
+
+  /**
    * Bulk write of confirmation outcomes (locator, external id, status).
    */
   public void updateOutcomes(List<Ticket__c> outcomes) {

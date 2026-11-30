@@ -1,8 +1,7 @@
 /**
- * Data access for Airport__c and Airline__c. All SOQL/DML for these objects
- * lives here. UI-path reads/writes run in user mode; the reference-data
- * upserts from SOAP also run in user mode because the dispatcher permission
- * set grants the required CRUD/FLS.
+ * Data access for Airport__c and Airline__c. Reads and dispatcher
+ * cache-through writes use USER_MODE (CRUD/FLS/sharing). Experience guests
+ * get Airport/Country Read via SkyBridge_Guest_Booking + guest sharing rules.
  */
 public inherited sharing class AirportDao {
   private static final String AIRPORT_FIELDS = 'Id, Name, IATA__c, City__c, Country__c, Country__r.ISO2__c, Timezone__c, Latitude__c, Longitude__c, External_Id__c';
@@ -19,6 +18,23 @@ public inherited sharing class AirportDao {
         ' FROM Airport__c WHERE IATA__c = :normalized WITH USER_MODE LIMIT 1'
     );
     return rows.isEmpty() ? null : rows[0];
+  }
+
+  /**
+   * Local airports for a Country_Profile ISO-2 (ticket sales search uses this
+   * instead of a SondaHub callout so guest/agent UX stays callout-free).
+   */
+  public List<Airport__c> findAirportsByCountryIso2(String countryIso2) {
+    if (String.isBlank(countryIso2)) {
+      return new List<Airport__c>();
+    }
+    String normalized = countryIso2.trim().toUpperCase();
+    return Database.query(
+      'SELECT ' +
+        AIRPORT_FIELDS +
+        ' FROM Airport__c WHERE Country__r.ISO2__c = :normalized' +
+        ' WITH USER_MODE ORDER BY IATA__c'
+    );
   }
 
   public List<Airport__c> findAirportsByIata(Set<String> iataCodes) {
