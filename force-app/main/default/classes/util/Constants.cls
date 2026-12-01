@@ -24,6 +24,43 @@ public class Constants {
   };
 
   /**
+   * Salesforce cabin → SondaHub SOAP cabin (lowercase). Hub rejects Title Case
+   * with "cabin must be one of economy, premium, business, first".
+   */
+  public static final Map<String, String> CABIN_TO_SONDA = new Map<String, String>{
+    'Economy' => 'economy',
+    'Business' => 'business',
+    'First' => 'first'
+  };
+
+  /**
+   * SondaHub cabin → Salesforce. Hub `premium` maps to Economy (no Premium
+   * Economy in SkyBridge UI — ProjectGoals §5.6).
+   */
+  public static String cabinFromSonda(String sondaCabin) {
+    if (String.isBlank(sondaCabin)) {
+      return null;
+    }
+    String key = sondaCabin.trim().toLowerCase();
+    if (key == 'business') {
+      return 'Business';
+    }
+    if (key == 'first') {
+      return 'First';
+    }
+    // economy + premium (+ unknown) → Economy
+    return 'Economy';
+  }
+
+  public static String cabinToSonda(String salesforceCabin) {
+    if (String.isBlank(salesforceCabin)) {
+      return null;
+    }
+    String mapped = CABIN_TO_SONDA.get(salesforceCabin);
+    return mapped != null ? mapped : salesforceCabin.toLowerCase();
+  }
+
+  /**
    * Seats per row when rendering seat codes: row = index / 6 + 1 across the
    * whole aircraft (not per cabin), letter = A-F, so a seat code is unique
    * per flight — the (Flight, Seat) uniqueness guard depends on it.
