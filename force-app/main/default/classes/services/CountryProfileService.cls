@@ -1,8 +1,11 @@
 /**
  * Cache-first country lookups. Reads Country_Profile__c through the DAO and
  * only spends a REST Countries call (1,000/month free tier) when the record
- * is missing or older than the TTL. Fresh callout results are upserted so the
- * next lookup is served from the cache.
+ * is missing or older than the TTL. Fresh callout results are upserted when
+ * the running user can write the cache. Experience guests cannot Edit
+ * Country_Profile__c (Guest User License), so they get the live DTO without
+ * DML — Secure Guest User Record Access still requires guest sharing rules
+ * for cache reads.
  */
 public with sharing class CountryProfileService {
   @TestVisible
@@ -52,6 +55,11 @@ public with sharing class CountryProfileService {
     }
     live.sourceStatus = 'Synced';
     live.lastSynced = Datetime.now();
+    if (!canWriteCache()) {
+      live.recordId = record.Id;
+      live.source = CountryData.SOURCE_CALLOUT;
+      return live;
+    }
     Country_Profile__c saved = dao.upsertByIso2(live.toRecord());
     CountryData data = CountryData.fromRecord(saved);
     data.source = CountryData.SOURCE_CALLOUT;
@@ -83,6 +91,17 @@ public with sharing class CountryProfileService {
 
     live.sourceStatus = 'Synced';
     live.lastSynced = Datetime.now();
+    if (!canWriteCache()) {
+      // Guest (and any read-only user): return callout data without DML.
+      // Inserting would hit DUPLICATE_VALUE when the row exists but is not
+      // visible / not editable under Secure Guest User Record Access.
+      if (cached != null) {
+        live.recordId = cached.Id;
+      }
+      live.source = CountryData.SOURCE_CALLOUT;
+      return live;
+    }
+
     Country_Profile__c saved = dao.upsertByIso2(live.toRecord());
     CountryData data = CountryData.fromRecord(saved);
     data.source = CountryData.SOURCE_CALLOUT;
@@ -109,10 +128,26 @@ public with sharing class CountryProfileService {
   }
 
   private CountryData serveStale(Country_Profile__c cached) {
-    cached.Source_Status__c = 'Stale';
-    dao.updateRecord(cached);
+    if (canWriteCache()) {
+      cached.Source_Status__c = 'Stale';
+      dao.updateRecord(cached);
+    }
     CountryData data = CountryData.fromRecord(cached);
     data.source = CountryData.SOURCE_CACHE;
     return data;
+  }
+
+  @TestVisible
+  private static Boolean canWriteCacheOverride;
+
+  @TestVisible
+  private static Boolean canWriteCache() {
+    if (canWriteCacheOverride != null) {
+      return canWriteCacheOverride;
+    }
+    Schema.DescribeSObjectResult describe = Country_Profile__c.SObjectType.getDescribe(
+      SObjectDescribeOptions.DEFERRED
+    );
+    return describe.isCreateable() && describe.isUpdateable();
   }
 }

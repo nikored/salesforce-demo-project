@@ -3,6 +3,8 @@
     <fullName>Failure_Reason__c</fullName>
     <label>Failure Reason</label>
     <type>LongTextArea</type>
-    <length>1000</length>
+    <length>32768</length>
     <visibleLines>3</visibleLines>
+    <description
+  >Why confirmation failed (SondaHub fault or crash). Written by the booking saga; shown in Ticket Sales status.</description>
 </CustomField>

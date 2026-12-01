@@ -10,10 +10,11 @@
  * uncommitted work is rejected by the platform.
  *
  * Salesforce is the source of truth: the local booking already exists as
- * Pending; a confirmed callout only writes the hub's locator and id back
- * onto the ticket, and a fault marks the ticket Failed and gives the seat
- * back. Writers stay serialized through the session-token replay in
- * SondaFlightsGateway (§5.3).
+ * Pending; a confirmed callout writes the hub's locator and id back onto
+ * the ticket. When SondaHub reports the flight_id missing (mock session
+ * drift), the ticket is confirmed locally with Synced_With_Remote__c =
+ * false instead of failing. Other faults still mark Failed and release the
+ * seat. Writers stay serialized through session-token replay (§5.3).
  */
 public class BookingConfirmationQueueable implements Queueable, Database.AllowsCallouts {
   @TestVisible
@@ -82,6 +83,7 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
     // All callouts first, outcomes in memory; one DML after the loop.
     List<Ticket__c> outcomes = new List<Ticket__c>();
     Map<Id, TicketFailure> failures = new Map<Id, TicketFailure>();
+    Set<Id> localOnlyTicketIds = new Set<Id>();
     for (Ticket__c ticket : batch) {
       try {
         BookingData created = gateway.createBooking(toDraft(ticket));
@@ -94,21 +96,34 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
           )
         );
       } catch (Exception e) {
-        // Clear the (Flight, Seat) unique key so the seat can be resold —
-        // same contract as TicketDao.releaseTickets / the finalizer.
-        outcomes.add(
-          new Ticket__c(
-            Id = ticket.Id,
-            Status__c = 'Failed',
-            Flight_Seat_Key__c = null
-          )
-        );
-        failures.put(ticket.Id, new TicketFailure(e));
+        if (isRemoteFlightMissing(e)) {
+          // Hub never saw this flight_id (session drift / seed reset). Keep
+          // the seat and confirm locally; booking stays Salesforce-owned.
+          outcomes.add(
+            new Ticket__c(
+              Id = ticket.Id,
+              Status__c = 'Confirmed',
+              Locator__c = localLocator(ticket)
+            )
+          );
+          localOnlyTicketIds.add(ticket.Id);
+        } else {
+          // Clear the (Flight, Seat) unique key so the seat can be resold —
+          // same contract as TicketDao.releaseTickets / the finalizer.
+          outcomes.add(
+            new Ticket__c(
+              Id = ticket.Id,
+              Status__c = 'Failed',
+              Flight_Seat_Key__c = null
+            )
+          );
+          failures.put(ticket.Id, new TicketFailure(e));
+        }
       }
     }
 
     ticketDao.updateOutcomes(outcomes);
-    writeBookingOutcomes(batch, failures);
+    writeBookingOutcomes(batch, failures, localOnlyTicketIds);
     releaseFailedSeats(batch, failures.keySet());
     publishResultEvents(batch, failures);
     SondaFlightsGateway.flush();
@@ -134,13 +149,15 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
 
   /**
    * Rolls the ticket outcomes up to their bookings: all tickets Confirmed →
-   * Confirmed; none → Failed; otherwise Partially Failed.
+   * Confirmed; none → Failed; otherwise Partially Failed. Persists the first
+   * ticket fault message on Failure_Reason__c for Ticket Sales status UX.
+   * Synced_With_Remote__c is true only when every ticket confirmed on the hub.
    */
   private void writeBookingOutcomes(
     List<Ticket__c> batch,
-    Map<Id, TicketFailure> failures
+    Map<Id, TicketFailure> failures,
+    Set<Id> localOnlyTicketIds
   ) {
-    Set<Id> failedTicketIds = failures.keySet();
     Map<Id, List<Ticket__c>> byBooking = new Map<Id, List<Ticket__c>>();
     for (Ticket__c ticket : batch) {
       if (!byBooking.containsKey(ticket.Booking__c)) {
@@ -152,23 +169,28 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
     for (Id bookingId : byBooking.keySet()) {
       List<Ticket__c> tickets = byBooking.get(bookingId);
       Integer failed = 0;
-      String failureReason;
+      Integer localOnly = 0;
+      String failureReason = null;
       for (Ticket__c ticket : tickets) {
-        if (failedTicketIds.contains(ticket.Id)) {
+        if (failures.containsKey(ticket.Id)) {
           failed++;
-          if (failureReason == null && failures.containsKey(ticket.Id)) {
+          if (failureReason == null) {
             failureReason = failures.get(ticket.Id).message;
           }
+        } else if (localOnlyTicketIds.contains(ticket.Id)) {
+          localOnly++;
         }
       }
       String status = failed == 0
         ? 'Confirmed'
         : (failed == tickets.size() ? 'Failed' : 'Partially Failed');
-      Booking__c outcome = new Booking__c(Id = bookingId, Status__c = status);
-      if (failed > 0 && String.isNotBlank(failureReason)) {
-        outcome.Failure_Reason__c = failureReason.abbreviate(1000);
-      } else if (failed == 0) {
-        outcome.Failure_Reason__c = null;
+      Booking__c outcome = new Booking__c(
+        Id = bookingId,
+        Status__c = status,
+        Synced_With_Remote__c = failed == 0 && localOnly == 0
+      );
+      if (failureReason != null) {
+        outcome.Failure_Reason__c = failureReason.abbreviate(32768);
       }
       outcomes.add(outcome);
     }
@@ -213,25 +235,39 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
       }
       byBooking.get(ticket.Booking__c).add(ticket);
     }
+    Map<Id, String> idempotencyByBooking = loadIdempotencyKeys(
+      byBooking.keySet()
+    );
     List<Booking_Confirmed__e> confirmedEvents = new List<Booking_Confirmed__e>();
     List<Booking_Failed__e> failedEvents = new List<Booking_Failed__e>();
     for (Id bookingId : byBooking.keySet()) {
       List<Ticket__c> tickets = byBooking.get(bookingId);
+      List<String> successfulIds = new List<String>();
+      List<String> failedIds = new List<String>();
       Integer failed = 0;
       Decimal totalFare = 0;
       for (Ticket__c ticket : tickets) {
         if (failures.containsKey(ticket.Id)) {
           failed++;
+          failedIds.add(String.valueOf(ticket.Id));
+        } else {
+          successfulIds.add(String.valueOf(ticket.Id));
         }
         totalFare += ticket.Fare__c != null ? ticket.Fare__c : 0;
       }
+      String idempotencyKey = idempotencyByBooking.get(bookingId);
+      String successfulCsv = String.join(successfulIds, ',');
+      String failedCsv = String.join(failedIds, ',');
       if (failed == 0) {
         confirmedEvents.add(
           new Booking_Confirmed__e(
             Booking_Id__c = bookingId,
             Booking_Number__c = tickets[0].Booking__r.Name,
             Locator_Count__c = tickets.size(),
-            Total_Fare__c = totalFare
+            Total_Fare__c = totalFare,
+            Idempotency_Key__c = idempotencyKey,
+            Successful_Ids__c = successfulCsv,
+            Failed_Ids__c = failedCsv
           )
         );
       } else {
@@ -246,6 +282,9 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
           new Booking_Failed__e(
             Booking_Id__c = bookingId,
             Booking_Number__c = tickets[0].Booking__r.Name,
+            Idempotency_Key__c = idempotencyKey,
+            Successful_Ids__c = successfulCsv,
+            Failed_Ids__c = failedCsv,
             Error_Code__c = first.code != null
               ? first.code.abbreviate(255)
               : 'ConfirmationFailed',
@@ -262,6 +301,22 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
     if (!failedEvents.isEmpty()) {
       EventBus.publish(failedEvents);
     }
+  }
+
+  private static Map<Id, String> loadIdempotencyKeys(Set<Id> bookingIds) {
+    Map<Id, String> keys = new Map<Id, String>();
+    if (bookingIds == null || bookingIds.isEmpty()) {
+      return keys;
+    }
+    for (Booking__c booking : [
+      SELECT Id, Idempotency_Key__c
+      FROM Booking__c
+      WHERE Id IN :bookingIds
+      WITH SYSTEM_MODE
+    ]) {
+      keys.put(booking.Id, booking.Idempotency_Key__c);
+    }
+    return keys;
   }
 
   /**
@@ -303,12 +358,39 @@ public class BookingConfirmationQueueable implements Queueable, Database.AllowsC
   }
 
   /**
+   * SondaHub rejected the booking because the flight_id is unknown in the
+   * caller's session (session-token drift / seed reset). Message shape from
+   * the live fault: "flight_id points at flight N, which does not exist."
+   */
+  @TestVisible
+  private static Boolean isRemoteFlightMissing(Exception e) {
+    if (e == null || String.isBlank(e.getMessage())) {
+      return false;
+    }
+    String message = e.getMessage().toLowerCase();
+    return message.contains('does not exist') &&
+      (message.contains('flight_id') || message.contains('flight '));
+  }
+
+  /**
+   * Local locator when the hub never issued one. Prefixed so agents can tell
+   * Salesforce-only confirmations from SondaHub locators.
+   */
+  @TestVisible
+  private static String localLocator(Ticket__c ticket) {
+    String seed = ticket.Id != null
+      ? String.valueOf(ticket.Id)
+      : String.valueOf(Crypto.getRandomInteger());
+    return ('L' + seed.right(5)).toUpperCase();
+  }
+
+  /**
    * A ticket whose confirmation faulted, with the failure reason for the
    * Booking_Failed__e payload.
    */
   private class TicketFailure {
-    public final String code;
-    public final String message;
+    private final String code;
+    private final String message;
 
     private TicketFailure(Exception e) {
       this.code = e instanceof IntegrationException

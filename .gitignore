@@ -4,6 +4,7 @@
 
 # Local dev
 _AgentDocs/
+.tmp/
 
 # Salesforce cache
 .sf/

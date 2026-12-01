@@ -1,7 +1,13 @@
 /**
- * Implements booking intake and modifications: create Pending → PE confirm;
- * cancel / changeCabin → local work then Booking_Modification_Requested__e
- * for hub sync when needed (ProjectGoals §5.1).
+ * Booking intake and modifications. Experience Cloud guests cannot update
+ * Flight seat counters (Secure Guest User Record Access) even with
+ * SYSTEM_MODE DML in their transaction, so Portal/Agent LWC calls
+ * requestBookingAsync — validate + publish Booking_Requested__e with the
+ * full payload, no DML. BookingIntakeQueueable (Automated Process)
+ * allocates seats, inserts rows, and chains confirmation. REST still uses
+ * createPendingBooking for a synchronous Pending insert + Booking_Id__c
+ * event. Cancel / changeCabin enqueue Booking_Modification_Requested__e
+ * when hub sync is required.
  */
 public with sharing class BookingService implements IBookingService {
   public static final String ACTION_CANCEL = 'Cancel';
@@ -34,6 +40,45 @@ public with sharing class BookingService implements IBookingService {
     this.flightDao = flightDao;
   }
 
+  public BookingStatusData requestBookingAsync(
+    BookingRequestData request,
+    String source
+  ) {
+    validate(request, source);
+    if (String.isBlank(request.idempotencyKey)) {
+      throw new ValidationException(
+        'idempotencyKey is required for async booking intake.'
+      );
+    }
+
+    Booking__c existing = bookingDao.findByIdempotencyKey(
+      request.idempotencyKey
+    );
+    if (existing != null) {
+      return statusWithTickets(existing);
+    }
+
+    Flight__c flight = flightDao.findById(request.flightId);
+    Decimal farePerTicket = farePerTicket(flight, request.cabin);
+
+    EventBus.publish(
+      new Booking_Requested__e(
+        Request_Payload__c = JSON.serialize(request),
+        Source__c = source,
+        Idempotency_Key__c = request.idempotencyKey
+      )
+    );
+
+    BookingStatusData status = new BookingStatusData();
+    status.status = 'Pending';
+    status.source = source;
+    status.idempotencyKey = request.idempotencyKey;
+    status.flightId = request.flightId;
+    status.totalFare = farePerTicket * request.passengers.size();
+    status.tickets = new List<TicketData>();
+    return status;
+  }
+
   public BookingStatusData createPendingBooking(
     BookingRequestData request,
     String source
@@ -63,24 +108,12 @@ public with sharing class BookingService implements IBookingService {
     // booking.Name (BK-…) is populated for the status response.
     booking = bookingDao.insertBooking(booking);
 
-    List<Ticket__c> tickets = new List<Ticket__c>();
-    for (Integer i = 0; i < request.passengers.size(); i++) {
-      String seat = seats[i];
-      tickets.add(
-        new Ticket__c(
-          Booking__c = booking.Id,
-          Flight__c = request.flightId,
-          Cabin__c = request.cabin,
-          Seat__c = seat,
-          Fare__c = farePerTicket,
-          Bags__c = request.bags != null ? request.bags : 0,
-          Status__c = 'Pending',
-          Passenger_First_Name__c = request.passengers[i].firstName.trim(),
-          Passenger_Last_Name__c = request.passengers[i].lastName.trim(),
-          Flight_Seat_Key__c = request.flightId + '|' + seat
-        )
-      );
-    }
+    List<Ticket__c> tickets = buildTickets(
+      booking.Id,
+      request,
+      seats,
+      farePerTicket
+    );
     ticketDao.insertTickets(tickets);
 
     EventBus.publish(new Booking_Requested__e(Booking_Id__c = booking.Id));
@@ -283,6 +316,44 @@ public with sharing class BookingService implements IBookingService {
     );
   }
 
+  /**
+   * Shared ticket builder for sync intake and BookingIntakeQueueable.
+   */
+  public static List<Ticket__c> buildTickets(
+    Id bookingId,
+    BookingRequestData request,
+    List<String> seats,
+    Decimal farePerTicket
+  ) {
+    List<Ticket__c> tickets = new List<Ticket__c>();
+    for (Integer i = 0; i < request.passengers.size(); i++) {
+      String seat = seats[i];
+      tickets.add(
+        new Ticket__c(
+          Booking__c = bookingId,
+          Flight__c = request.flightId,
+          Cabin__c = request.cabin,
+          Seat__c = seat,
+          Fare__c = farePerTicket,
+          Bags__c = request.bags != null ? request.bags : 0,
+          Status__c = 'Pending',
+          Passenger_First_Name__c = request.passengers[i].firstName.trim(),
+          Passenger_Last_Name__c = request.passengers[i].lastName.trim(),
+          Flight_Seat_Key__c = request.flightId + '|' + seat
+        )
+      );
+    }
+    return tickets;
+  }
+
+  public static Decimal farePerTicket(Flight__c flight, String cabin) {
+    Decimal baseFare = flight != null &&
+      flight.Base_Fare__c != null
+      ? flight.Base_Fare__c
+      : 0;
+    return baseFare * Constants.CABIN_FARE_MULTIPLIERS.get(cabin);
+  }
+
   private BookingModificationResult replayIfKnown(String idempotencyKey) {
     if (String.isBlank(idempotencyKey)) {
       return null;
@@ -391,13 +462,5 @@ public with sharing class BookingService implements IBookingService {
         );
       }
     }
-  }
-
-  private static Decimal farePerTicket(Flight__c flight, String cabin) {
-    Decimal baseFare = flight != null &&
-      flight.Base_Fare__c != null
-      ? flight.Base_Fare__c
-      : 0;
-    return baseFare * Constants.CABIN_FARE_MULTIPLIERS.get(cabin);
   }
 }

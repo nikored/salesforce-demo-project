@@ -57,8 +57,7 @@ public class CountryData {
   }
 
   public Country_Profile__c toRecord() {
-    return new Country_Profile__c(
-      Id = this.recordId,
+    Country_Profile__c record = new Country_Profile__c(
       Name = this.name,
       ISO2__c = this.iso2Code,
       Official_Name__c = this.officialName,
@@ -73,5 +72,9 @@ public class CountryData {
       Last_Synced__c = this.lastSynced,
       Source_Status__c = this.sourceStatus
     );
+    if (this.recordId != null) {
+      record.Id = this.recordId;
+    }
+    return record;
   }
 }

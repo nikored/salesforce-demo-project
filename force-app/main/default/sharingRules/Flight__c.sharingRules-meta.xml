@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<SharingRules xmlns="http://soap.sforce.com/2006/04/metadata">
+    <sharingGuestRules>
+        <fullName>SkyBridge_Guest_Read_Flights</fullName>
+        <accessLevel>Read</accessLevel>
+        <description
+    >SkyBridge Experience guest read access for bookable flight search and seat lock visibility.</description>
+        <label>SkyBridge Guest Read Flights</label>
+        <sharedTo>
+            <guestUser>SkyBridge</guestUser>
+        </sharedTo>
+        <criteriaItems>
+            <field>Publish_Status__c</field>
+            <operation>equals</operation>
+            <value>Published</value>
+        </criteriaItems>
+    </sharingGuestRules>
+</SharingRules>

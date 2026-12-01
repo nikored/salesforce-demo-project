@@ -1,0 +1,20 @@
+flowchart LR
+  subgraph PR["Pull Request to main"]
+    Setup["installDependencies"]
+    Lint["lint\nPrettier ESLint SCA gitleaks"]
+    Test["test\nLWC Jest"]
+    Validate["deploy-validate\nJWT + delta validate\nRunLocalTests"]
+    Setup --> Lint
+    Setup --> Test
+    Lint --> Validate
+    Test --> Validate
+  end
+
+  subgraph Merge["Push to main"]
+    Pre["pre-deploy"]
+    Deploy["deploy\nsfdx-git-delta"]
+    Post["post-deploy\nscheduleDraftExpiry\nassign permset"]
+    Pre --> Deploy --> Post
+  end
+
+  Validate -.->|"merge"| Pre

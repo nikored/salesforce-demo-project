@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<SharingRules xmlns="http://soap.sforce.com/2006/04/metadata">
+    <sharingGuestRules>
+        <fullName>SkyBridge_Guest_Read_Portal_Bookings</fullName>
+        <accessLevel>Read</accessLevel>
+        <description
+    >SkyBridge Experience guest read for Portal bookings created via async intake. Secure Guest User Record Access ignores SYSTEM_MODE without a guest share; Tickets inherit via ControlledByParent.</description>
+        <label>SkyBridge Guest Read Portal Bookings</label>
+        <sharedTo>
+            <guestUser>SkyBridge</guestUser>
+        </sharedTo>
+        <criteriaItems>
+            <field>Source__c</field>
+            <operation>equals</operation>
+            <value>Portal</value>
+        </criteriaItems>
+    </sharingGuestRules>
+</SharingRules>

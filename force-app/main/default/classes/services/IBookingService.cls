@@ -6,10 +6,20 @@
  */
 public interface IBookingService {
   /**
-   * Validates the request, allocates seats on the flight, inserts the
-   * Booking__c and one Ticket__c per passenger as Pending, and publishes
-   * Booking_Requested__e so the confirmation saga continues asynchronously.
-   * Throws ValidationException / SeatUnavailableException on bad input.
+   * Experience / LWC intake: validate and publish Booking_Requested__e with
+   * the request payload. No DML in the caller transaction — Secure Guest
+   * User Record Access blocks guest updates even in system mode. The
+   * BookingIntakeQueueable owns inserts, then confirmation callouts.
+   */
+  BookingStatusData requestBookingAsync(
+    BookingRequestData request,
+    String source
+  );
+
+  /**
+   * Synchronous intake for trusted channels (REST API): allocate seats,
+   * insert Pending Booking/Ticket rows, publish Booking_Requested__e with
+   * Booking_Id__c so confirmation can proceed.
    */
   BookingStatusData createPendingBooking(
     BookingRequestData request,

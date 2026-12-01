@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Ticket Sales</masterLabel>
+    <description
+  >Multi-step ticket purchase for Flight Schedule Manager (Agent) and the SkyBridge Experience site (Portal). Server-assigns seats via BookingService.</description>
+    <targets>
+        <target>lightning__AppPage</target>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__AppPage">
+            <property
+        name="title"
+        type="String"
+        label="Card title"
+        default="Ticket Sales"
+      />
+            <property
+        name="bookingSource"
+        type="String"
+        label="Booking source"
+        description="Agent for FSM employees; Portal for Experience guests."
+        default="Agent"
+      />
+        </targetConfig>
+        <targetConfig targets="lightningCommunity__Default">
+            <property
+        name="title"
+        type="String"
+        label="Card title"
+        default="Buy tickets"
+      />
+            <property
+        name="bookingSource"
+        type="String"
+        label="Booking source"
+        description="Must be Portal on the Experience site."
+        default="Portal"
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

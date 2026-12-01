@@ -14,11 +14,12 @@ private class BookingConfirmationQueueableTest {
     Test.stopTest();
 
     Booking__c booking = [
-      SELECT Status__c
+      SELECT Status__c, Synced_With_Remote__c
       FROM Booking__c
       WHERE Id = :fixture.booking.Id
     ];
     Assert.areEqual('Confirmed', booking.Status__c);
+    Assert.isTrue(booking.Synced_With_Remote__c);
 
     List<Ticket__c> tickets = [
       SELECT Status__c, Locator__c, External_Id__c
@@ -36,6 +37,52 @@ private class BookingConfirmationQueueableTest {
         'Expected the {ticketId}-{sondaId} correlation key'
       );
     }
+  }
+
+  @isTest
+  static void missingRemoteFlightConfirmsLocallyUnsynced() {
+    SagaFixture fixture = new SagaFixture(1);
+    StubFlightSoapGateway stub = new StubFlightSoapGateway();
+    stub.createBookingFault = new IntegrationException(
+      'SondaHub CreateBooking failed:  flight_id points at flight 2501, which does not exist. faultcode=soap:Client faultactor='
+    );
+
+    Test.startTest();
+    run(fixture, stub);
+    Test.stopTest();
+
+    Booking__c booking = [
+      SELECT Status__c, Synced_With_Remote__c, Failure_Reason__c
+      FROM Booking__c
+      WHERE Id = :fixture.booking.Id
+    ];
+    Assert.areEqual('Confirmed', booking.Status__c);
+    Assert.isFalse(booking.Synced_With_Remote__c);
+    Assert.isNull(booking.Failure_Reason__c);
+
+    Ticket__c ticket = [
+      SELECT Status__c, Locator__c, Flight_Seat_Key__c, External_Id__c
+      FROM Ticket__c
+      WHERE Booking__c = :fixture.booking.Id
+    ];
+    Assert.areEqual('Confirmed', ticket.Status__c);
+    Assert.isTrue(
+      ticket.Locator__c != null && ticket.Locator__c.startsWith('L'),
+      ticket.Locator__c
+    );
+    Assert.isNotNull(ticket.Flight_Seat_Key__c);
+    Assert.isNull(ticket.External_Id__c);
+
+    Flight__c updated = [
+      SELECT Seats_Available__c
+      FROM Flight__c
+      WHERE Id = :fixture.flight.Id
+    ];
+    Assert.areEqual(
+      179,
+      updated.Seats_Available__c,
+      'Local confirm must keep the allocated seat'
+    );
   }
 
   @isTest
@@ -103,11 +150,13 @@ private class BookingConfirmationQueueableTest {
     Test.stopTest();
 
     Booking__c booking = [
-      SELECT Status__c
+      SELECT Status__c, Failure_Reason__c, Synced_With_Remote__c
       FROM Booking__c
       WHERE Id = :fixture.booking.Id
     ];
     Assert.areEqual('Failed', booking.Status__c);
+    Assert.areEqual('SondaHub is down', booking.Failure_Reason__c);
+    Assert.isFalse(booking.Synced_With_Remote__c);
     Assert.areEqual(
       0,
       [

@@ -1,0 +1,84 @@
+{
+  "type": "sfdc_cms__view",
+  "title": "Home",
+  "contentBody": {
+    "component": {
+      "children": [
+        {
+          "children": [
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "dxpStyle": {},
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"99333ea1-a53c-46a2-a79a-ee641d47049b\",\"columns\":[{\"UUID\":\"a3859f6a-0d55-47c7-ad6b-c0ca8e8c25a6\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {
+                        "bookingSource": "Portal",
+                        "dxpStyle": {},
+                        "title": "Buy tickets"
+                      },
+                      "definition": "c:ticketSalesConsole",
+                      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "a3859f6a-0d55-47c7-ad6b-c0ca8e8c25a6",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "99333ea1-a53c-46a2-a79a-ee641d47049b",
+              "type": "component"
+            }
+          ],
+          "id": "0f497304-3739-4e0f-b7f7-cc819e4f104b",
+          "name": "content",
+          "title": "Content",
+          "type": "region"
+        },
+        {
+          "children": [
+            {
+              "attributes": {
+                "customHeadTags": "",
+                "description": "Buy SkyBridge tickets",
+                "dxpStyle": {},
+                "pageTitle": "Buy tickets",
+                "recordId": "{!recordId}"
+              },
+              "definition": "community_builder:seoAssistant",
+              "id": "2de23b4e-f9a4-4de1-8787-a34fc7b97900",
+              "type": "component"
+            }
+          ],
+          "id": "0e48f0b5-f379-40e5-af6a-3b7fba71d6f6",
+          "name": "sfdcHiddenRegion",
+          "title": "sfdcHiddenRegion",
+          "type": "region"
+        }
+      ],
+      "definition": "community_layout:sldsFlexibleLayout",
+      "id": "766a1964-dba6-4ff1-991f-758c35534905",
+      "type": "component"
+    },
+    "dataProviders": [],
+    "themeLayoutType": "Inner",
+    "viewType": "home"
+  },
+  "urlName": "home"
+}
