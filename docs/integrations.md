@@ -64,18 +64,26 @@ Quota object `Integration_Quota__c` is modeled for the 1,000 calls/month free ti
 
 ## Inbound REST
 
-Base path: `/services/apexrest/skybridge/v1`
+Base path: `/services/apexrest/skybridge/v1`. Router: `BookingRestResource`.
 
 | Method | Path                        | Service                                            |
 | ------ | --------------------------- | -------------------------------------------------- |
 | POST   | `/bookings`                 | `BookingService.createPendingBooking`              |
 | GET    | `/bookings/{bookingNumber}` | `BookingDao` + tickets                             |
-| PATCH  | `/bookings/{bookingNumber}` | cancel / changeCabin                               |
+| PATCH  | `/bookings/{bookingNumber}` | cancel / changeCabin (`BookingPatchRequestData`)   |
 | POST   | `/flights`                  | `FlightSchedulingService.scheduleFlight`           |
 | GET    | `/flights`                  | `FlightSchedulingService.checkFlights` (+ filters) |
 | GET    | `/countries/{iso2}`         | `CountryProfileService.getByTerm`                  |
 
-Auth: OAuth 2.0 via External Client App (see `_AgentDocs/ExternalClientApp-Postman_Tests.md`). Spec: [api/openapi.yaml](api/openapi.yaml).
+| Header / DTO                              | Role                                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `Idempotency-Key`                         | Create → `Booking__c.Idempotency_Key__c`; PATCH → `Modification_Idempotency_Key__c`         |
+| `BookingRequestData`                      | `POST /bookings` body                                                                       |
+| `BookingPatchRequestData`                 | `PATCH` body (`action`: cancel \| changeCabin, optional `cabin`)                            |
+| `FlightScheduleRequestData`               | `POST /flights` body                                                                        |
+| `ConflictException` / `NotFoundException` | HTTP **409** / **404** (plus `SeatUnavailableException` → 409, `ValidationException` → 422) |
+
+Auth: OAuth 2.0 via External Client App (see `_AgentDocs/ExternalClientApp-Postman_Tests.md`). Spec: [api/openapi.yaml](api/openapi.yaml). Overview: [api/README.md](api/README.md). Postman: [api/SkyBridge.postman_collection.json](api/SkyBridge.postman_collection.json).
 
 ## Integration logging
 
@@ -83,13 +91,20 @@ Auth: OAuth 2.0 via External Client App (see `_AgentDocs/ExternalClientApp-Postm
 
 ## Related files
 
-| File                                          | Purpose               |
-| --------------------------------------------- | --------------------- |
-| `classes/integration/RestCountriesClient.cls` | REST Countries client |
-| `classes/integration/SondaFlightsGateway.cls` | SOAP gateway          |
-| `classes/integration/SessionTokenStore.cls`   | Token singleton       |
-| `classes/util/Masker.cls`                     | Payload redaction     |
-| `docs/api/openapi.yaml`                       | Inbound API contract  |
+| File                                          | Purpose                 |
+| --------------------------------------------- | ----------------------- |
+| `classes/controllers/BookingRestResource.cls` | Inbound HTTP router     |
+| `classes/dto/BookingPatchRequestData.cls`     | PATCH body DTO          |
+| `classes/dto/FlightScheduleRequestData.cls`   | POST /flights body      |
+| `classes/util/ConflictException.cls`          | Domain → HTTP 409       |
+| `classes/util/NotFoundException.cls`          | Domain → HTTP 404       |
+| `classes/integration/RestCountriesClient.cls` | REST Countries client   |
+| `classes/integration/SondaFlightsGateway.cls` | SOAP gateway            |
+| `classes/integration/SessionTokenStore.cls`   | Token singleton         |
+| `classes/util/Masker.cls`                     | Payload redaction       |
+| `docs/api/openapi.yaml`                       | Inbound API contract    |
+| `docs/api/README.md`                          | Human-readable API      |
+| `scripts/apex/addTestData.apex`               | Org seed for REST demos |
 
 ## Notes
 

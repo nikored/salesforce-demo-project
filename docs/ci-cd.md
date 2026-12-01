@@ -40,12 +40,15 @@ GitHub Actions validates every PR to `main`, then deploys a delta package on mer
 
 ```
 scripts/apex/
-├── addTestData.apex
+├── addTestData.apex          # Seed mock org for REST/Postman demos
+├── assignSkyBridgeGuestBooking.apex
 ├── pre/abortDraftExpiry.apex
 └── post/
     ├── scheduleDraftExpiry.apex
     └── assignBookingApiAccessToAutomatedProcess.apex
 ```
+
+`addTestData.apex` creates ≥5 parents with ≥10 children each (countries→airports, airlines→aircraft, flights→crew, bookings→tickets) so OpenAPI/Postman exercises have local `flightId`s.
 
 ## Related files
 

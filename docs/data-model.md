@@ -32,20 +32,20 @@ SkyBridge models a small airline/charter operator: country reference data, airpo
 
 ## Custom objects (summary)
 
-| Object                   | OWD                  | Key fields                                                                                        |
-| ------------------------ | -------------------- | ------------------------------------------------------------------------------------------------- |
-| `Country_Profile__c`     | Public Read Only     | `ISO2__c`, currencies, languages, flag URL, `Last_Synced__c`, `Source_Status__c`                  |
-| `Airport__c`             | Public Read Only     | `IATA__c`, `Country__c`, geo, `External_Id__c`                                                    |
-| `Airline__c`             | Public Read Only     | `Code__c`, `Alliance__c`, `External_Id__c`                                                        |
-| `Aircraft__c`            | Private              | `Tail_Number__c`, cabin capacities, `Home_Airport__c`, `Status__c`                                |
-| `Flight__c`              | Public Read Only     | Number, airline, origin/dest, schedule, seats, fare, `Publish_Status__c`, `External_Id__c`        |
-| `Booking__c`             | Private              | Status, Source, Idempotency keys, `Pending_Modification__c`, `Failure_Reason__c`, `Total_Fare__c` |
-| `Ticket__c`              | Controlled by Parent | Cabin, Seat, `Flight_Seat_Key__c`, Locator, Fare, Previous_Seat/Cabin                             |
-| `Crew_Member__c`         | Private              | Role, license, medical, type ratings                                                              |
-| `Crew_Assignment__c`     | Controlled by Parent | Flight MD, Crew Member, duty window                                                               |
-| `Integration_Log__c`     | Private              | Direction, pattern, operation, status, payloads                                                   |
-| `Integration_Session__c` | Private              | Provider, encrypted `Sonda_Token__c`, Version                                                     |
-| `Integration_Quota__c`   | Private              | Provider, Month, Calls_Used/Limit                                                                 |
+| Object                   | OWD                  | Key fields                                                                                                                 |
+| ------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `Country_Profile__c`     | Public Read Only     | `ISO2__c`, currencies, languages, flag URL, `Last_Synced__c`, `Source_Status__c`                                           |
+| `Airport__c`             | Public Read Only     | `IATA__c`, `Country__c`, geo, `External_Id__c`                                                                             |
+| `Airline__c`             | Public Read Only     | `Code__c`, `Alliance__c`, `External_Id__c`                                                                                 |
+| `Aircraft__c`            | Private              | `Tail_Number__c`, cabin capacities, `Home_Airport__c`, `Status__c`                                                         |
+| `Flight__c`              | Public Read Only     | Number, airline, origin/dest, schedule, seats, fare, `Publish_Status__c`, `External_Id__c`                                 |
+| `Booking__c`             | Private              | Status, Source, Idempotency keys, `Pending_Modification__c`, `Failure_Reason__c`, `Synced_With_Remote__c`, `Total_Fare__c` |
+| `Ticket__c`              | Controlled by Parent | Cabin, Seat, `Flight_Seat_Key__c`, Locator, Fare, Previous_Seat/Cabin                                                      |
+| `Crew_Member__c`         | Private              | Role, license, medical, type ratings                                                                                       |
+| `Crew_Assignment__c`     | Controlled by Parent | Flight MD, Crew Member, duty window                                                                                        |
+| `Integration_Log__c`     | Private              | Direction, pattern, operation, status, payloads                                                                            |
+| `Integration_Session__c` | Private              | Provider, encrypted `Sonda_Token__c`, Version                                                                              |
+| `Integration_Quota__c`   | Private              | Provider, Month, Calls_Used/Limit                                                                                          |
 
 ## Platform events
 
@@ -73,7 +73,7 @@ All use `PublishAfterCommit`.
 | Business | 1.8                               | `business`       |
 | First    | 2.5                               | `first`          |
 
-Hub `premium` maps back to Economy in Salesforce.
+Hub `premium` maps back to Economy in Salesforce. Apex helpers: `Constants.cabinToSonda` / `Constants.cabinFromSonda` (SOAP Title Case vs lowercase).
 
 ## Related files
 

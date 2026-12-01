@@ -122,17 +122,19 @@ public class DraftExpirySchedulable implements Schedulable {
     List<Booking__c> outcomes = new List<Booking__c>();
     List<Booking_Failed__e> events = new List<Booking_Failed__e>();
     for (Booking__c booking : bookings) {
-      outcomes.add(new Booking__c(Id = booking.Id, Status__c = status));
+      Booking__c outcome = new Booking__c(Id = booking.Id, Status__c = status);
       if (status == 'Failed') {
+        outcome.Failure_Reason__c = 'The booking was never confirmed and has expired.';
         events.add(
           new Booking_Failed__e(
             Booking_Id__c = booking.Id,
             Booking_Number__c = booking.Name,
             Error_Code__c = 'ConfirmationTimeout',
-            Error_Message__c = 'The booking was never confirmed and has expired.'
+            Error_Message__c = outcome.Failure_Reason__c
           )
         );
       }
+      outcomes.add(outcome);
     }
     new BookingDao().updateOutcomes(outcomes);
     ticketDao.releaseTickets(tickets, status);

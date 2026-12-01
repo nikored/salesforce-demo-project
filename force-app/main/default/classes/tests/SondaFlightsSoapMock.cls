@@ -86,6 +86,13 @@ public class SondaFlightsSoapMock implements WebServiceMock {
       response.put('response_x', buildCreateBookingResponse(request));
       return;
     }
+    if (request instanceof SondaFlightsSoapStub.UpdateBooking_element) {
+      soapStub.outputHttpHeaders_x = new Map<String, String>{
+        'X-Sondahub-Session' => SESSION_TOKEN
+      };
+      response.put('response_x', buildUpdateBookingResponse(request));
+      return;
+    }
     throw new CalloutException('Unexpected request: ' + request);
   }
 
@@ -211,6 +218,31 @@ public class SondaFlightsSoapMock implements WebServiceMock {
     booking.status = 'confirmed';
 
     SondaFlightsSoapStub.CreateBookingResponse_element response = new SondaFlightsSoapStub.CreateBookingResponse_element();
+    response.booking = booking;
+    return response;
+  }
+
+  private static SondaFlightsSoapStub.UpdateBookingResponse_element buildUpdateBookingResponse(
+    Object request
+  ) {
+    SondaFlightsSoapStub.Booking requestBooking = ((SondaFlightsSoapStub.UpdateBooking_element) request)
+      .booking;
+    SondaFlightsSoapStub.Booking booking = new SondaFlightsSoapStub.Booking();
+    booking.id = requestBooking.id != null ? requestBooking.id : 9001;
+    booking.flight_id = requestBooking.flight_id;
+    booking.passenger = requestBooking.passenger;
+    booking.cabin = requestBooking.cabin;
+    booking.seat = requestBooking.seat;
+    booking.bags = requestBooking.bags;
+    booking.fare = requestBooking.fare;
+    booking.locator = requestBooking.locator != null
+      ? requestBooking.locator
+      : 'A1B2C3';
+    booking.status = requestBooking.status != null
+      ? requestBooking.status
+      : 'confirmed';
+
+    SondaFlightsSoapStub.UpdateBookingResponse_element response = new SondaFlightsSoapStub.UpdateBookingResponse_element();
     response.booking = booking;
     return response;
   }

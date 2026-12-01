@@ -19,7 +19,8 @@ SkyBridge is a portfolio Salesforce project that demonstrates layered Apex, LWC,
 | [Experience Cloud](experience-cloud.md) | SkyBridge LWR site, guest ticket buys, CMS access |
 | [CI/CD](ci-cd.md) | GitHub Actions validate, deploy, pre/post scripts |
 | [Security](security.md) | Permission sets, credentials, Apex sharing mode |
-| [API](api/openapi.yaml) | OpenAPI 3 for `/skybridge/v1` |
+| [API overview](api/README.md) | Human-readable `/skybridge/v1` catalog (bookings, flights, countries) |
+| [API OpenAPI](api/openapi.yaml) | OpenAPI 3 contract for `/skybridge/v1` |
 | [Postman](api/SkyBridge.postman_collection.json) | Collection for External Client App OAuth tests |
 
 ## Diagrams
@@ -40,7 +41,7 @@ Rendered PNGs (and matching `.mmd` sources) live under [`images/`](images/).
 
 ## Quick facts
 
-- **Inbound REST:** `@RestResource` `/skybridge/v1/*` → `BookingRestResource`
+- **Inbound REST:** `@RestResource` `/skybridge/v1/*` → `BookingRestResource` — `POST/GET/PATCH /bookings`, `POST/GET /flights`, `GET /countries/{iso2}` (see [api/README.md](api/README.md))
 - **Outbound REST:** REST Countries via Named Credential `RestCountries_NC`
 - **Outbound SOAP:** SondaHub Flights via Named Credential `SondaHub_NC`
 - **Experience site:** SkyBridge LWR — https://orgfarm-1a87e4c0e0-dev-ed.develop.my.site.com/skybridge/

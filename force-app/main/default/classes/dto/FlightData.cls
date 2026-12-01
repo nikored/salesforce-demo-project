@@ -4,6 +4,7 @@
  * because Flight__c.External_Id__c is text.
  */
 public class FlightData {
+  /** Salesforce Flight__c Id when the row is local; null for hub-only rows. */
   @AuraEnabled
   public Id recordId;
   @AuraEnabled

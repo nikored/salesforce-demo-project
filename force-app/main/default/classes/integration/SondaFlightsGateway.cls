@@ -164,6 +164,29 @@ public inherited sharing class SondaFlightsGateway implements IFlightSoapGateway
     return toBookingData(response.booking);
   }
 
+  public BookingData updateBooking(BookingData draft) {
+    SondaFlightsSoapStub.UpdateBooking_element request = new SondaFlightsSoapStub.UpdateBooking_element();
+    request.booking = toStubBooking(draft);
+
+    String correlationId = newCorrelationId();
+    SondaFlightsSoapStub.UpdateBookingResponse_element response = (SondaFlightsSoapStub.UpdateBookingResponse_element) call(
+      'UpdateBooking',
+      newStub(),
+      request,
+      SondaFlightsSoapStub.UpdateBookingResponse_element.class,
+      JSON.serialize(draft),
+      correlationId,
+      true
+    );
+
+    if (response == null || response.booking == null) {
+      throw new IntegrationException(
+        'SondaHub UpdateBooking returned an empty response.'
+      );
+    }
+    return toBookingData(response.booking);
+  }
+
   /**
    * Wraps WebServiceCallout.invoke with fault translation, session-token
    * handling and audit logging. The stub instance is passed in so tests can
@@ -255,6 +278,11 @@ public inherited sharing class SondaFlightsGateway implements IFlightSoapGateway
     if (operation == 'CreateBooking') {
       return stub.CreateBooking(
         (SondaFlightsSoapStub.CreateBooking_element) request
+      );
+    }
+    if (operation == 'UpdateBooking') {
+      return stub.UpdateBooking(
+        (SondaFlightsSoapStub.UpdateBooking_element) request
       );
     }
     throw new IntegrationException('Unknown operation: ' + operation);
@@ -483,7 +511,7 @@ public inherited sharing class SondaFlightsGateway implements IFlightSoapGateway
     data.sondaFlightId = src.flight_id != null
       ? String.valueOf(src.flight_id)
       : null;
-    data.cabin = src.cabin;
+    data.cabin = Constants.cabinFromSonda(src.cabin);
     data.seat = src.seat;
     data.bags = src.bags != null ? src.bags.intValue() : null;
     data.fare = src.fare != null ? Decimal.valueOf(src.fare) : null;
@@ -499,21 +527,27 @@ public inherited sharing class SondaFlightsGateway implements IFlightSoapGateway
    */
   private static SondaFlightsSoapStub.Booking toStubBooking(BookingData src) {
     SondaFlightsSoapStub.Booking booking = new SondaFlightsSoapStub.Booking();
+    if (String.isNotBlank(src.externalId) && src.externalId.isNumeric()) {
+      booking.id = Long.valueOf(src.externalId);
+    }
     booking.flight_id = String.isNotBlank(src.sondaFlightId)
       ? Long.valueOf(src.sondaFlightId)
       : null;
-    booking.passenger = JSON.serialize(
-      new Map<String, String>{
-        'first_name' => src.firstName,
-        'last_name' => src.lastName
-      }
-    );
-    booking.cabin = src.cabin;
+    if (String.isNotBlank(src.firstName) || String.isNotBlank(src.lastName)) {
+      booking.passenger = JSON.serialize(
+        new Map<String, String>{
+          'first_name' => src.firstName,
+          'last_name' => src.lastName
+        }
+      );
+    }
+    booking.cabin = Constants.cabinToSonda(src.cabin);
     booking.seat = src.seat;
     if (src.bags != null) {
       booking.bags = src.bags;
     }
     booking.fare = src.fare != null ? src.fare.doubleValue() : null;
+    booking.status = src.status;
     return booking;
   }
 }

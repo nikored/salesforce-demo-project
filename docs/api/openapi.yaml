@@ -1,0 +1,464 @@
+openapi: 3.0.3
+info:
+  title: SkyBridge REST API
+  description: |
+    Inbound booking and reference API for SkyBridge (`/services/apexrest/skybridge/v1`).
+    Writes use async sagas (platform events) with Idempotency-Key where noted.
+    Auth: OAuth 2.0 via the Postman_Tests External Client App (see `_AgentDocs/ExternalClientApp-Postman_Tests.md`).
+  version: 1.0.0
+servers:
+  - url: https://{myDomain}.my.salesforce.com/services/apexrest/skybridge/v1
+    variables:
+      myDomain:
+        default: your-domain
+security:
+  - oauth2: []
+paths:
+  /bookings:
+    post:
+      summary: Create a booking
+      operationId: createBooking
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingRequest"
+            example:
+              flightId: a0X000000000001
+              cabin: Economy
+              bags: 1
+              passengers:
+                - firstName: Ada
+                  lastName: Lovelace
+      responses:
+        "202":
+          description: Accepted — Pending local booking; confirmation continues asynchronously
+          headers:
+            X-Correlation-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingStatus"
+        "200":
+          description: Idempotent replay of an existing booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingStatus"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /bookings/{bookingNumber}:
+    get:
+      summary: Get booking status
+      operationId: getBooking
+      parameters:
+        - $ref: "#/components/parameters/BookingNumber"
+      responses:
+        "200":
+          description: Booking status with tickets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingStatus"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      summary: Cancel or change cabin
+      operationId: patchBooking
+      parameters:
+        - $ref: "#/components/parameters/BookingNumber"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingPatch"
+            examples:
+              cancel:
+                value:
+                  action: cancel
+              changeCabin:
+                value:
+                  action: changeCabin
+                  cabin: Business
+      responses:
+        "200":
+          description: Completed locally (e.g. cancel of Pending/Draft)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingStatus"
+        "202":
+          description: Accepted — hub sync via Booking_Modification_Requested__e
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingStatus"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /flights:
+    post:
+      summary: Schedule a local flight
+      description: |
+        Creates a Flight__c with Publish_Status Pending and enqueues publish to
+        SondaHub. Returns flightId for use in POST /bookings. Route airports
+        must already exist locally (run GET /flights for the route first).
+      operationId: createFlight
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                [
+                  originIata,
+                  destinationIata,
+                  flightNumber,
+                  airlineId,
+                  departure,
+                  baseFare,
+                ]
+              properties:
+                originIata:
+                  type: string
+                destinationIata:
+                  type: string
+                flightNumber:
+                  type: string
+                airlineId:
+                  type: string
+                  description: Numeric SondaHub airline id
+                departure:
+                  type: string
+                  format: date-time
+                baseFare:
+                  type: number
+                seatsTotal:
+                  type: integer
+            example:
+              originIata: EZE
+              destinationIata: YYZ
+              flightNumber: SB4242
+              airlineId: "7"
+              departure: "2026-12-15T15:00:00.000Z"
+              baseFare: 450
+              seatsTotal: 180
+      responses:
+        "202":
+          description: Flight created locally; publish continues asynchronously
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  flightId:
+                    type: string
+                  flightNumber:
+                    type: string
+                  publishStatus:
+                    type: string
+                  status:
+                    type: string
+                  scheduledDeparture:
+                    type: string
+                    format: date-time
+                  baseFare:
+                    type: number
+                  statusUrl:
+                    type: string
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+    get:
+      summary: Search flights on a route (pragmatic)
+      description: |
+        Uses FlightSchedulingService.checkFlights (SondaHub + local Published).
+        Required origin/destination are ISO-2 country codes. Optional date
+        (YYYY-MM-DD), cabin, and limit (default 50, max 200). Hub-only rows
+        have null recordId and are not bookable via POST /bookings until a
+        local Flight__c exists.
+      operationId: listFlights
+      parameters:
+        - name: origin
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 2
+        - name: destination
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 2
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: cabin
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/Cabin"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Route flights
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlightSearchResult"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /countries/{iso2}:
+    get:
+      summary: Cached country brief
+      operationId: getCountry
+      parameters:
+        - name: iso2
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 2
+      responses:
+        "200":
+          description: Country profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Country"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://login.salesforce.com/services/oauth2/authorize
+          tokenUrl: https://login.salesforce.com/services/oauth2/token
+          scopes:
+            api: Access and manage your data
+            refresh_token: Perform requests at any time
+        clientCredentials:
+          tokenUrl: https://login.salesforce.com/services/oauth2/token
+          scopes:
+            api: Access and manage your data
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+        maxLength: 64
+    BookingNumber:
+      name: bookingNumber
+      in: path
+      required: true
+      schema:
+        type: string
+        example: BK-000001
+  schemas:
+    Cabin:
+      type: string
+      enum: [Economy, Business, First]
+    Passenger:
+      type: object
+      required: [firstName, lastName]
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+    BookingRequest:
+      type: object
+      required: [flightId, cabin, passengers]
+      properties:
+        flightId:
+          type: string
+          description: Salesforce Flight__c Id
+        cabin:
+          $ref: "#/components/schemas/Cabin"
+        bags:
+          type: integer
+          minimum: 0
+        contactId:
+          type: string
+        passengers:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Passenger"
+    BookingPatch:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [cancel, changeCabin]
+        cabin:
+          $ref: "#/components/schemas/Cabin"
+    Ticket:
+      type: object
+      properties:
+        ticketId:
+          type: string
+        ticketNumber:
+          type: string
+        flightId:
+          type: string
+        flightNumber:
+          type: string
+        cabin:
+          $ref: "#/components/schemas/Cabin"
+        seat:
+          type: string
+        fare:
+          type: number
+        bags:
+          type: integer
+        locator:
+          type: string
+        status:
+          type: string
+    BookingStatus:
+      type: object
+      properties:
+        bookingId:
+          type: string
+        bookingNumber:
+          type: string
+        status:
+          type: string
+        source:
+          type: string
+        totalFare:
+          type: number
+        flightId:
+          type: string
+          description: Salesforce Flight__c Id for the booking
+        failureReason:
+          type: string
+          nullable: true
+          description: Set when status is Failed or Partially Failed (hub/saga error)
+        tickets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ticket"
+        statusUrl:
+          type: string
+    Flight:
+      type: object
+      properties:
+        recordId:
+          type: string
+          nullable: true
+        externalId:
+          type: string
+        flightNumber:
+          type: string
+        originIata:
+          type: string
+        destinationIata:
+          type: string
+        scheduledDeparture:
+          type: string
+          format: date-time
+        status:
+          type: string
+        seatsAvailable:
+          type: integer
+        baseFare:
+          type: number
+    FlightSearchResult:
+      type: object
+      properties:
+        origin:
+          type: object
+        destination:
+          type: object
+        flights:
+          type: array
+          items:
+            $ref: "#/components/schemas/Flight"
+        airlines:
+          type: array
+          items:
+            type: object
+        limit:
+          type: integer
+    Country:
+      type: object
+      properties:
+        recordId:
+          type: string
+        iso2Code:
+          type: string
+        name:
+          type: string
+        region:
+          type: string
+        currencies:
+          type: string
+        languages:
+          type: string
+        callingCode:
+          type: string
+        flagUrl:
+          type: string
+        source:
+          type: string
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Sold out, not bookable, or illegal state transition
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unprocessable:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

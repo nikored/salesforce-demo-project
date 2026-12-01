@@ -1,0 +1,130 @@
+{
+  "info": {
+    "name": "SkyBridge REST",
+    "description": "skybridge/v1 booking, flights, and countries. Pair with the Postman_Tests External Client App (_AgentDocs/ExternalClientApp-Postman_Tests.md). Set collection variables: baseUrl, accessToken, flightId, bookingNumber, idempotencyKey.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://YOUR_DOMAIN.my.salesforce.com/services/apexrest/skybridge/v1"
+    },
+    { "key": "accessToken", "value": "" },
+    { "key": "flightId", "value": "" },
+    { "key": "bookingNumber", "value": "" },
+    { "key": "idempotencyKey", "value": "demo-{{$guid}}" },
+    { "key": "originIso2", "value": "AR" },
+    { "key": "destinationIso2", "value": "CA" },
+    { "key": "iso2", "value": "AR" }
+  ],
+  "item": [
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "POST Create booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightId\": \"{{flightId}}\",\n  \"cabin\": \"Economy\",\n  \"bags\": 1,\n  \"passengers\": [\n    { \"firstName\": \"Ada\", \"lastName\": \"Lovelace\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "GET Booking status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/bookings/{{bookingNumber}}"
+          }
+        },
+        {
+          "name": "PATCH Cancel booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "cancel-{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"cancel\"\n}"
+            },
+            "url": "{{baseUrl}}/bookings/{{bookingNumber}}"
+          }
+        },
+        {
+          "name": "PATCH Change cabin",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "cabin-{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"changeCabin\",\n  \"cabin\": \"Business\"\n}"
+            },
+            "url": "{{baseUrl}}/bookings/{{bookingNumber}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Flights",
+      "item": [
+        {
+          "name": "GET Flights by route",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/flights?origin={{originIso2}}&destination={{destinationIso2}}&limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["flights"],
+              "query": [
+                { "key": "origin", "value": "{{originIso2}}" },
+                { "key": "destination", "value": "{{destinationIso2}}" },
+                { "key": "limit", "value": "50" },
+                { "key": "date", "value": "", "disabled": true },
+                { "key": "cabin", "value": "Economy", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST Schedule flight",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"originIata\": \"EZE\",\n  \"destinationIata\": \"YYZ\",\n  \"flightNumber\": \"SB4242\",\n  \"airlineId\": \"7\",\n  \"departure\": \"2026-12-15T15:00:00.000Z\",\n  \"baseFare\": 450,\n  \"seatsTotal\": 180\n}"
+            },
+            "url": "{{baseUrl}}/flights"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Countries",
+      "item": [
+        {
+          "name": "GET Country by ISO2",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/countries/{{iso2}}"
+          }
+        }
+      ]
+    }
+  ]
+}

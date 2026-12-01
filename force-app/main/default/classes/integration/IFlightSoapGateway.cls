@@ -32,4 +32,10 @@ public interface IFlightSoapGateway {
    * written back onto the ticket after the call.
    */
   BookingData createBooking(BookingData draft);
+
+  /**
+   * Updates one hub booking (cancel via status=cancelled, or cabin/seat
+   * change). draft.externalId must be the hub booking id.
+   */
+  BookingData updateBooking(BookingData draft);
 }

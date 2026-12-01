@@ -63,14 +63,17 @@ REST: `POST /flights` → **202** with `flightId` (usable immediately in `POST /
 
 ## Related files
 
-| File                                                         | Purpose                 |
-| ------------------------------------------------------------ | ----------------------- |
-| `classes/services/FlightSchedulingService.cls`               | Route check + schedule  |
-| `classes/async/FlightPublishQueueable.cls`                   | SOAP CreateFlight batch |
-| `classes/controllers/SchedulingController.cls`               | LWC Apex API            |
-| `lwc/flightScheduler/`                                       | Dispatcher UI           |
-| `applications/Flight_Schedule_Manager.app-meta.xml`          | Lightning app           |
-| `flexipages/Flight_Schedule_Manager_Home.flexipage-meta.xml` | Home layout             |
+| File                                                         | Purpose                                              |
+| ------------------------------------------------------------ | ---------------------------------------------------- |
+| `classes/services/FlightSchedulingService.cls`               | Route check + schedule                               |
+| `classes/dto/FlightScheduleRequestData.cls`                  | REST `POST /flights` body                            |
+| `classes/dto/FlightData.cls`                                 | Route-check / search DTO (`recordId` for local rows) |
+| `classes/controllers/BookingRestResource.cls`                | REST `GET/POST /flights`                             |
+| `classes/async/FlightPublishQueueable.cls`                   | SOAP CreateFlight batch                              |
+| `classes/controllers/SchedulingController.cls`               | LWC Apex API                                         |
+| `lwc/flightScheduler/`                                       | Dispatcher UI                                        |
+| `applications/Flight_Schedule_Manager.app-meta.xml`          | Lightning app                                        |
+| `flexipages/Flight_Schedule_Manager_Home.flexipage-meta.xml` | Home layout                                          |
 
 ## Notes
 
