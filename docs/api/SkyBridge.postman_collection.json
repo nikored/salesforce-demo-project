@@ -99,6 +99,18 @@
               ]
             }
           }
+        },
+        {
+          "name": "POST Schedule flight",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"originIata\": \"EZE\",\n  \"destinationIata\": \"YYZ\",\n  \"flightNumber\": \"SB4242\",\n  \"airlineId\": \"7\",\n  \"departure\": \"2026-12-15T15:00:00.000Z\",\n  \"baseFare\": 450,\n  \"seatsTotal\": 180\n}"
+            },
+            "url": "{{baseUrl}}/flights"
+          }
         }
       ]
     },

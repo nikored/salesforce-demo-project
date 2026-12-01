@@ -93,12 +93,14 @@ Two cron jobs (`:00` and `:30`) via `DraftExpirySchedulable.scheduleDefault()` (
 | GET    | `/bookings/{bookingNumber}` | 200 status + tickets            |
 | PATCH  | `/bookings/{bookingNumber}` | 200 local / 202 async           |
 
-Full schemas: [api/openapi.yaml](api/openapi.yaml).
+Status payloads may include `flightId` and `failureReason` once known (`BookingStatusData`). Full `/skybridge/v1` catalog (flights + countries too): [api/README.md](api/README.md). Schemas: [api/openapi.yaml](api/openapi.yaml).
 
 ## Related files
 
 | File                                                              | Purpose                             |
 | ----------------------------------------------------------------- | ----------------------------------- |
+| `classes/controllers/BookingRestResource.cls`                     | REST create / status / PATCH        |
+| `classes/dto/BookingPatchRequestData.cls`                         | PATCH cancel / changeCabin body     |
 | `classes/services/BookingService.cls`                             | Intake + modification orchestration |
 | `classes/async/BookingConfirmationQueueable.cls`                  | Hub CreateBooking batch             |
 | `classes/async/BookingConfirmationFinalizer.cls`                  | Crash cleanup                       |
