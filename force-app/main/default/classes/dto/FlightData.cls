@@ -8,8 +8,6 @@ public class FlightData {
   @AuraEnabled
   public Id recordId;
   @AuraEnabled
-  public Id recordId;
-  @AuraEnabled
   public String externalId;
   @AuraEnabled
   public String flightNumber;
